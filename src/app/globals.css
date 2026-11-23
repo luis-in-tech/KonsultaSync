@@ -1,0 +1,481 @@
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-pc: 90rem;
+
+  --color-clinical-50: #f0fdfa;
+  --color-clinical-100: #ccfbf1;
+  --color-clinical-200: #99f6e4;
+  --color-clinical-500: #14b8a6;
+  --color-clinical-600: #0d9488;
+  --color-clinical-700: #0f766e;
+  --color-clinical-800: #115e59;
+  --color-clinical-900: #134e4a;
+
+  /* Balanced, readable type scale across Phone, Tablet, Laptop, and PC */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.15;
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --target-size: 24px;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+    scroll-padding-top: calc(3.75rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-bottom: 1.5rem;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #faf7f2;
+    color: #1c1917;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  th {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  :where(
+    button,
+    select,
+    textarea,
+    input:not([type="checkbox"], [type="radio"]),
+    [role="button"],
+    nav a
+  ) {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+
+  :focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  /* Prevent iOS auto-zoom while respecting user zoom preferences */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-figure {
+  font-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.page-title {
+  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
+  line-height: 1.2;
+}
+
+.hero-title {
+  font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.25rem);
+  line-height: 1.15;
+}
+
+/* 4-Tier Adaptive Shell: Phone -> Tablet Rail -> Laptop Sidebar -> Wide PC Sidebar */
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100dvh;
+}
+
+@media (min-width: 640px) {
+  .app-shell {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1440px) {
+  .app-shell {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+}
+
+/* Independently scrollable workbench panes without layout shift */
+.workbench-pane {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* Safe-area aware mobile bottom navigation bar */
+.mobile-bottom-nav {
+  padding-top: 0.375rem;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+}
+
+/* Single-Row Tablist with WCAG 1.4.1 non-color underline indicator */
+.clinical-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.25rem;
+  scrollbar-width: none;
+}
+
+.clinical-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.clinical-tablist [role="tab"] {
+  position: relative;
+  flex: none;
+  min-block-size: 2.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.875rem;
+  color: #57534e;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.clinical-tablist [role="tab"]:hover {
+  color: #0c0a09;
+}
+
+.clinical-tablist [role="tab"][aria-selected="true"] {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.clinical-tablist [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.5rem;
+  inset-block-end: 0;
+  border-block-end: 2px solid #0f766e;
+}
+
+/* Native <dialog> modal scroll containment (outside @layer so top-layer pseudo-elements apply cleanly) */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid #e7e5e4;
+  border-radius: 1rem;
+  padding: 0;
+  background: #ffffff;
+  color: #0c0a09;
+  box-shadow:
+    0 20px 45px -12px rgb(12 10 9 / 0.18),
+    0 0 0 1px rgb(12 10 9 / 0.04);
+  max-width: min(94dvw, 52rem);
+  width: 100%;
+  max-height: 90dvh;
+  overflow: hidden;
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(12 10 9 / 0.35);
+  backdrop-filter: blur(3px);
+}
+
+/* Mobile/Tablet Native <dialog> Navigation Drawer */
+dialog.nav-drawer:modal {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  margin: 0;
+  padding: 0;
+  inline-size: min(19rem, 84dvw);
+  max-inline-size: min(19rem, 84dvw);
+  block-size: 100svh;
+  max-block-size: 100svh;
+  border: none;
+  border-inline-end: 1px solid #e7e5e4;
+  border-radius: 0;
+  background: #f3efe7;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.nav-drawer[open] {
+    transition:
+      transform 0.22s ease-out,
+      opacity 0.22s ease-out,
+      display 0.22s allow-discrete,
+      overlay 0.22s allow-discrete;
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.nav-drawer[open] {
+      transform: translateX(-100%);
+      opacity: 0.4;
+    }
+  }
+}
+
+/* Responsive Claim Pipeline Table (sticky headers + container-query card stack) */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(640px, 75dvh);
+  container-type: inline-size;
+  scrollbar-gutter: stable;
+}
+
+table.pipeline-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  --label-2: "Patient";
+  --label-3: "Barangay";
+  --label-4: "Diagnosis";
+  --label-5: "Amount";
+  --label-6: "Window";
+  --label-7: "Status";
+  --label-8: "Inspect";
+}
+
+table.pipeline-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #fafaf9;
+}
+
+table.pipeline-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+
+table.pipeline-table tbody tr:hover th,
+table.pipeline-table tbody tr:hover td {
+  background-color: #fafaf9;
+}
+
+@layer components {
+  @container (width < 540px) {
+    table.pipeline-table,
+    table.pipeline-table thead,
+    table.pipeline-table tbody,
+    table.pipeline-table tr,
+    table.pipeline-table th,
+    table.pipeline-table td {
+      display: block;
+    }
+
+    table.pipeline-table thead {
+      display: none;
+    }
+
+    table.pipeline-table tbody tr {
+      margin-block-end: 0.75rem;
+      border: 1px solid #e7e5e4;
+      border-radius: 0.75rem;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    table.pipeline-table tbody th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: #fafaf9;
+      border-bottom: 1px solid #e7e5e4;
+      padding: 0.75rem 1rem;
+    }
+
+    table.pipeline-table tbody td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-width: 0;
+      padding: 0.625rem 1rem;
+      border-bottom: 1px solid #f5f5f4;
+    }
+
+    table.pipeline-table tbody td:last-child {
+      border-bottom: none;
+    }
+
+    table.pipeline-table tbody td:nth-child(2)::before {
+      content: var(--label-2) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(3)::before {
+      content: var(--label-3) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(4)::before {
+      content: var(--label-4) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(5)::before {
+      content: var(--label-5) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(6)::before {
+      content: var(--label-6) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(7)::before {
+      content: var(--label-7) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+    table.pipeline-table tbody td:nth-child(8)::before {
+      content: var(--label-8) ": ";
+      font-weight: 500;
+      color: #78716c;
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+/* Contrast & Forced Colors Mode support */
+@media (prefers-contrast: more) {
+  .border-stone-200,
+  .border-stone-200\/80 {
+    border-color: #a8a29e;
+  }
+}
+
+@media (forced-colors: active) {
+  .clinical-tablist [role="tab"][aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+
+  dialog:modal {
+    border: 1px solid CanvasText;
+  }
+}
+
+.tap-target {
+  min-block-size: 3rem;
+}
+
+/* Friendly, accessible form controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="search"]),
+select {
+  min-block-size: 2.75rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* Home action tiles */
+.home-tile {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.home-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgb(28 25 23 / 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tile,
+  .home-tile:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}

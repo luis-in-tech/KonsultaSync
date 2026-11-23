@@ -1,0 +1,47 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import { KonsultaProvider } from "@/context/KonsultaContext";
+import { AppShell } from "@/components/AppShell";
+import { VaultUnlockDialog } from "@/components/VaultUnlockDialog";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export const metadata: Metadata = {
+  title: "KonsultaSync — Offline-First PhilHealth Konsulta & eClaims 3.0 Engine",
+  description:
+    "RA 10173 zero-knowledge offline-first PhilHealth Konsulta / YAKAP capitation claim engine for Philippine Rural Health Units, Barangay Health Stations, and Citizens.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-dvh bg-[#faf7f2] text-stone-950 antialiased">
+        <KonsultaProvider>
+          <VaultUnlockDialog />
+          <AppShell>{children}</AppShell>
+        </KonsultaProvider>
+      </body>
+    </html>
+  );
+}
