@@ -1,21 +1,54 @@
 import { NextResponse } from "next/server";
-import { isValidUserRole } from "@/lib/auth";
+import { isDemoModeEnabled, isValidUserRole } from "@/lib/auth";
 import {
   ANNUAL_CAPITATION_PHP,
   KONSULTASYNC_FEE_PHP,
   RHU_MEYCAUAYAN_CONFIG,
 } from "@/lib/philhealth-validator";
-import { getSupabaseClient } from "@/lib/supabase";
+import { verifySupabaseUserFromToken } from "@/lib/supabase";
+
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get("authorization");
+  if (!auth) return null;
+  if (!auth.toLowerCase().startsWith("bearer ")) return null;
+  const token = auth.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
 
 export async function GET(request: Request) {
-  const roleHeader = request.headers.get("x-konsulta-role");
-  if (!isValidUserRole(roleHeader)) {
+  const bearerToken = extractBearerToken(request);
+  const verifiedUser = bearerToken
+    ? await verifySupabaseUserFromToken(bearerToken)
+    : null;
+
+  if (bearerToken && !verifiedUser) {
     return NextResponse.json(
-      { ok: false, error: "Authentication required (missing or invalid role)." },
+      { ok: false, error: "Invalid or expired Supabase session token." },
       { status: 401 }
     );
   }
-  if (roleHeader !== "MHO_ADMIN" && roleHeader !== "ENCODER") {
+
+  let effectiveRole: "MHO_ADMIN" | "ENCODER" | "BHW" | "PATIENT";
+  if (verifiedUser) {
+    effectiveRole = verifiedUser.role;
+  } else {
+    if (!isDemoModeEnabled()) {
+      return NextResponse.json(
+        { ok: false, error: "Authentication required (Bearer token missing)." },
+        { status: 401 }
+      );
+    }
+    const roleHeader = request.headers.get("x-konsulta-role");
+    if (!isValidUserRole(roleHeader)) {
+      return NextResponse.json(
+        { ok: false, error: "Authentication required (missing or invalid role)." },
+        { status: 401 }
+      );
+    }
+    effectiveRole = roleHeader;
+  }
+
+  if (effectiveRole !== "MHO_ADMIN" && effectiveRole !== "ENCODER") {
     return NextResponse.json(
       {
         ok: false,
@@ -26,11 +59,9 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = getSupabaseClient();
-
-  if (supabase) {
+  if (verifiedUser) {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await verifiedUser.client
         .from("pecws_claims")
         .select("claim_number, tranche, capitation_amount_php, status");
 

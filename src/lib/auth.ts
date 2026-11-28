@@ -1,6 +1,6 @@
 import { type LocalUserRecord, type UserRole, getDb } from "./db";
 import { makeValidPin, normalizePin } from "./philhealth-validator";
-import { getSupabaseClient } from "./supabase";
+import { getSupabaseBrowserClient } from "./supabase";
 
 export type { LocalUserRecord, UserRole };
 
@@ -22,6 +22,10 @@ export const VALID_USER_ROLES: readonly UserRole[] = [
   "BHW",
   "PATIENT",
 ];
+
+export function isDemoModeEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+}
 
 export function isValidUserRole(value: string | null | undefined): value is UserRole {
   return Boolean(value && VALID_USER_ROLES.includes(value as UserRole));
@@ -120,6 +124,7 @@ export interface AuthSession {
   barangay: string;
   philhealthPin?: string;
   authMode: "supabase" | "local-offline";
+  accessToken?: string;
   signedInAt: string;
 }
 
@@ -253,6 +258,7 @@ export async function verifyPassword(
 }
 
 export async function ensureDemoUsersSeeded(): Promise<void> {
+  if (!isDemoModeEnabled()) return;
   const db = getDb();
   if (!db) return;
 
@@ -310,6 +316,7 @@ export function readStoredSession(): AuthSession | null {
       barangay: parsed.barangay ?? "Malhacan",
       philhealthPin: parsed.philhealthPin,
       authMode: parsed.authMode ?? "local-offline",
+      accessToken: parsed.accessToken,
       signedInAt: parsed.signedInAt ?? new Date().toISOString(),
     };
   } catch {
@@ -335,6 +342,83 @@ export function clearStoredSession(): void {
   }
 }
 
+export async function signOutSupabaseSession(): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return;
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // Offline sign-out still clears local session
+  }
+}
+
+export async function getActiveAccessToken(): Promise<string | null> {
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.access_token) {
+        return data.session.access_token;
+      }
+    } catch {
+      // Fall back to stored session token
+    }
+  }
+  return readStoredSession()?.accessToken ?? null;
+}
+
+export async function buildAuthorizedHeaders(
+  role: UserRole
+): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "x-konsulta-role": role,
+  };
+  const token = await getActiveAccessToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+export async function requestPasswordReset(
+  emailRaw: string
+): Promise<{ ok: boolean; message: string }> {
+  const email = emailRaw.trim().toLowerCase();
+  if (!email.includes("@")) {
+    return { ok: false, message: "Please enter a valid email address first." };
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      message:
+        "Password reset emails require an active Supabase connection. You can still sign in offline.",
+    };
+  }
+
+  try {
+    const redirectTo =
+      typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo,
+    });
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+    return {
+      ok: true,
+      message: `Password reset link sent to ${email}. Check your inbox.`,
+    };
+  } catch {
+    return {
+      ok: false,
+      message: "Unable to reach Supabase Auth right now. Check your internet connection.",
+    };
+  }
+}
+
 export interface RegisterAccountInput {
   fullName: string;
   email: string;
@@ -346,7 +430,12 @@ export interface RegisterAccountInput {
 
 export async function registerAccount(
   input: RegisterAccountInput
-): Promise<{ ok: boolean; session?: AuthSession; error?: string }> {
+): Promise<{
+  ok: boolean;
+  session?: AuthSession;
+  needsEmailConfirmation?: boolean;
+  error?: string;
+}> {
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim();
   const normalizedPin = input.philhealthPin
@@ -382,8 +471,10 @@ export async function registerAccount(
 
   let authMode: AuthSession["authMode"] = "local-offline";
   let userId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  let accessToken: string | undefined;
+  let needsEmailConfirmation = false;
 
-  const supabase = getSupabaseClient();
+  const supabase = getSupabaseBrowserClient();
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -401,14 +492,19 @@ export async function registerAccount(
       if (!error && data.user) {
         authMode = "supabase";
         userId = data.user.id;
-        await supabase.from("user_profiles").upsert({
-          id: data.user.id,
-          email,
-          full_name: fullName,
-          role: input.role,
-          barangay: input.barangay,
-          philhealth_pin: normalizedPin ?? null,
-        });
+        accessToken = data.session?.access_token;
+        needsEmailConfirmation = !data.session;
+
+        if (data.session) {
+          await supabase.from("user_profiles").upsert({
+            id: data.user.id,
+            email,
+            full_name: fullName,
+            role: input.role,
+            barangay: input.barangay,
+            philhealth_pin: normalizedPin ?? null,
+          });
+        }
       }
     } catch {
       // Seamless local offline fallback
@@ -438,11 +534,12 @@ export async function registerAccount(
     barangay: input.barangay,
     philhealthPin: normalizedPin || undefined,
     authMode,
+    accessToken,
     signedInAt: nowIso,
   };
 
   saveStoredSession(session);
-  return { ok: true, session };
+  return { ok: true, session, needsEmailConfirmation };
 }
 
 export async function signInWithCredentials(
@@ -457,7 +554,7 @@ export async function signInWithCredentials(
   await ensureDemoUsersSeeded();
   const db = getDb();
 
-  const supabase = getSupabaseClient();
+  const supabase = getSupabaseBrowserClient();
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -474,6 +571,18 @@ export async function signInWithCredentials(
         const role: UserRole = isValidUserRole(meta.role)
           ? meta.role
           : "BHW";
+
+        if (data.session) {
+          await supabase.from("user_profiles").upsert({
+            id: data.user.id,
+            email,
+            full_name: meta.full_name ?? email,
+            role,
+            barangay: meta.barangay ?? "Malhacan",
+            philhealth_pin: meta.philhealth_pin ?? null,
+          });
+        }
+
         const session: AuthSession = {
           userId: data.user.id,
           fullName: meta.full_name ?? email,
@@ -482,6 +591,7 @@ export async function signInWithCredentials(
           barangay: meta.barangay ?? "Malhacan",
           philhealthPin: meta.philhealth_pin,
           authMode: "supabase",
+          accessToken: data.session?.access_token,
           signedInAt: new Date().toISOString(),
         };
         saveStoredSession(session);

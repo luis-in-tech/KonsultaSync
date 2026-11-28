@@ -23,6 +23,7 @@ import {
   TrancheBadge,
 } from "@/components/StatusBadges";
 import { useKonsulta } from "@/context/KonsultaContext";
+import { buildAuthorizedHeaders } from "@/lib/auth";
 import { DEMO_VAULT_PASSPHRASE, decryptJson } from "@/lib/crypto";
 import {
   type EncounterRecord,
@@ -198,18 +199,17 @@ export default function BatchSyncWorkbenchPage() {
           "local-cloud-fallback";
 
         try {
+          const headers = await buildAuthorizedHeaders(user?.role ?? "ENCODER");
           const response = await fetch("/api/pecws/submit", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-konsulta-role": user?.role ?? "ENCODER",
-            },
+            headers,
             body: JSON.stringify({
               encounterId: rec.id,
               claimNumber: rec.claimNumber,
               facilityCode: rec.facilityCode,
               tranche: rec.tranche,
               capitationAmountPhp: rec.capitationAmountPhp,
+              actor: user?.fullName,
               envelope: rec.pecwsEnvelope,
             }),
           });

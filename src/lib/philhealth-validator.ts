@@ -8,13 +8,23 @@ export const TRANCHE_2_AMOUNT_PHP = 1020;
 export const KONSULTASYNC_FEE_PHP = 50;
 export const FILING_WINDOW_DAYS = 60;
 
+const parsedCitizens = Number(
+  process.env.NEXT_PUBLIC_EMPANELED_CITIZENS?.trim() || "15000"
+);
+const empaneledCitizens =
+  Number.isFinite(parsedCitizens) && parsedCitizens > 0 ? parsedCitizens : 15000;
+
 export const RHU_MEYCAUAYAN_CONFIG = {
-  facilityCode: "H03004128",
-  facilityName: "RHU Meycauayan, Bulacan",
-  province: "Bulacan",
-  region: "Region III (Central Luzon)",
-  empaneledCitizens: 15000,
-  annualCapitationPoolPhp: 25_500_000,
+  facilityCode:
+    process.env.NEXT_PUBLIC_FACILITY_CODE?.trim() || "H03004128",
+  facilityName:
+    process.env.NEXT_PUBLIC_FACILITY_NAME?.trim() || "RHU Meycauayan, Bulacan",
+  province: process.env.NEXT_PUBLIC_FACILITY_PROVINCE?.trim() || "Bulacan",
+  region:
+    process.env.NEXT_PUBLIC_FACILITY_REGION?.trim() ||
+    "Region III (Central Luzon)",
+  empaneledCitizens,
+  annualCapitationPoolPhp: empaneledCitizens * ANNUAL_CAPITATION_PHP,
   barangays: [
     "Malhacan",
     "Calvario",

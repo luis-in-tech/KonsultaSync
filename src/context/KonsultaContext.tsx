@@ -15,10 +15,12 @@ import {
   type UserRole,
   clearStoredSession,
   ensureDemoUsersSeeded,
+  isDemoModeEnabled,
   readStoredSession,
   registerAccount,
   signInDemoRole,
   signInWithCredentials,
+  signOutSupabaseSession,
 } from "@/lib/auth";
 import {
   DEMO_VAULT_PASSPHRASE,
@@ -89,7 +91,7 @@ export function KonsultaProvider({
   const [connectivityMode, setConnectivityModeState] =
     useState<ConnectivityMode>("OFFLINE");
   const [vaultPassphrase, setVaultPassphrase] = useState<string | null>(
-    DEMO_VAULT_PASSPHRASE
+    isDemoModeEnabled() ? DEMO_VAULT_PASSPHRASE : null
   );
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
@@ -112,7 +114,11 @@ export function KonsultaProvider({
 
   useEffect(() => {
     let active = true;
-    Promise.all([ensureDemoSeeded(), ensureDemoUsersSeeded()])
+    const initTasks = isDemoModeEnabled()
+      ? Promise.all([ensureDemoSeeded(), ensureDemoUsersSeeded()])
+      : Promise.resolve([undefined, undefined]);
+
+    initTasks
       .then(() => {
         if (!active) return;
         const storedSession = readStoredSession();
@@ -198,6 +204,7 @@ export function KonsultaProvider({
 
   const logout = useCallback(() => {
     clearStoredSession();
+    void signOutSupabaseSession();
     setUser(null);
     showToast("Signed out safely.", "amber");
   }, [showToast]);

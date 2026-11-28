@@ -72,35 +72,57 @@ as $$
   );
 $$;
 
+-- Explicit schema & table grants required so Supabase Data API (anon/authenticated) reaches RLS checks
+grant usage on schema public to anon, authenticated;
+grant select on public.facilities to anon, authenticated;
+grant select, insert, update on public.pecws_claims to authenticated;
+grant select, insert on public.sync_audit_logs to authenticated;
+grant select, insert, update on public.user_profiles to authenticated;
+grant execute on function public.current_user_role() to authenticated;
+
+drop policy if exists "Users can read own profile or MHO reads all" on public.user_profiles;
 create policy "Users can read own profile or MHO reads all"
   on public.user_profiles for select
   using (auth.uid() = id or public.current_user_role() = 'MHO_ADMIN');
 
+drop policy if exists "Users can insert own profile" on public.user_profiles;
 create policy "Users can insert own profile"
   on public.user_profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Users can update own profile" on public.user_profiles;
+create policy "Users can update own profile"
+  on public.user_profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+drop policy if exists "Allow facility read for authenticated users" on public.facilities;
 create policy "Allow facility read for authenticated users"
   on public.facilities for select
   using (auth.role() = 'authenticated' or auth.role() = 'anon');
 
+drop policy if exists "Allow RHU staff to read and submit PECWS envelopes" on public.pecws_claims;
 create policy "Allow RHU staff to read and submit PECWS envelopes"
   on public.pecws_claims for select
   using (public.current_user_role() in ('MHO_ADMIN', 'ENCODER', 'BHW'));
 
+drop policy if exists "Allow RHU staff to insert or update PECWS envelopes" on public.pecws_claims;
 create policy "Allow RHU staff to insert or update PECWS envelopes"
   on public.pecws_claims for insert
   with check (public.current_user_role() in ('MHO_ADMIN', 'ENCODER', 'BHW'));
 
+drop policy if exists "Allow MHO and Encoder to settle PECWS claims" on public.pecws_claims;
 create policy "Allow MHO and Encoder to settle PECWS claims"
   on public.pecws_claims for update
   using (public.current_user_role() in ('MHO_ADMIN', 'ENCODER'))
   with check (public.current_user_role() in ('MHO_ADMIN', 'ENCODER'));
 
+drop policy if exists "Allow MHO Admin to read audit logs" on public.sync_audit_logs;
 create policy "Allow MHO Admin to read audit logs"
   on public.sync_audit_logs for select
   using (public.current_user_role() = 'MHO_ADMIN');
 
+drop policy if exists "Allow RHU staff to append audit logs" on public.sync_audit_logs;
 create policy "Allow RHU staff to append audit logs"
   on public.sync_audit_logs for insert
   with check (public.current_user_role() in ('MHO_ADMIN', 'ENCODER', 'BHW'));

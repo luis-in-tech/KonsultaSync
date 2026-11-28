@@ -3,11 +3,13 @@
 import React, { useId, useRef, useState } from "react";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, X } from "lucide-react";
 import { useKonsulta } from "@/context/KonsultaContext";
+import { isDemoModeEnabled } from "@/lib/auth";
 import { DEMO_VAULT_PASSPHRASE } from "@/lib/crypto";
 import { useDialogModal } from "@/lib/useDialogModal";
 
 export function VaultUnlockDialog() {
   const { isUnlockModalOpen, closeUnlockModal, unlockVault } = useKonsulta();
+  const demoEnabled = isDemoModeEnabled();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const headingId = useId();
@@ -136,12 +138,18 @@ export function VaultUnlockDialog() {
               )}
             </button>
           </div>
-          <p id={helpId} className="mt-1.5 text-xs text-stone-500">
-            Demo key:{" "}
-            <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-800">
-              {DEMO_VAULT_PASSPHRASE}
-            </code>
-          </p>
+          {demoEnabled ? (
+            <p id={helpId} className="mt-1.5 text-xs text-stone-500">
+              Demo key:{" "}
+              <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-800">
+                {DEMO_VAULT_PASSPHRASE}
+              </code>
+            </p>
+          ) : (
+            <p id={helpId} className="mt-1.5 text-xs text-stone-500">
+              Contact your Municipal Health Officer for your facility key.
+            </p>
+          )}
         </div>
 
         {errorMessage && (
@@ -155,17 +163,21 @@ export function VaultUnlockDialog() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              setPassphrase(DEMO_VAULT_PASSPHRASE);
-              setErrorMessage(null);
-            }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
-          >
-            <KeyRound className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-            Use demo key
-          </button>
+          {demoEnabled ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPassphrase(DEMO_VAULT_PASSPHRASE);
+                setErrorMessage(null);
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              Use demo key
+            </button>
+          ) : (
+            <span />
+          )}
 
           <div className="flex items-center gap-2">
             <button

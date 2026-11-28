@@ -16,7 +16,12 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useKonsulta } from "@/context/KonsultaContext";
-import { ROLE_META, type UserRole } from "@/lib/auth";
+import {
+  ROLE_META,
+  type UserRole,
+  isDemoModeEnabled,
+  requestPasswordReset,
+} from "@/lib/auth";
 
 const ROLE_CARDS: ReadonlyArray<{
   role: UserRole;
@@ -35,17 +40,24 @@ export default function LoginPage() {
 
   const fil = language === "fil";
   const t = (en: string, tl: string) => (fil ? tl : en);
+  const demoEnabled = isDemoModeEnabled();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [isResetting, setIsResetting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingRole, setLoadingRole] = useState<UserRole | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+    setResetNotice(null);
     setIsSubmitting(true);
     try {
       const res = await login(email, password);
@@ -71,6 +83,122 @@ export default function LoginPage() {
       setLoadingRole(null);
     }
   };
+
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    setResetNotice(null);
+    setIsResetting(true);
+    try {
+      const res = await requestPasswordReset(email);
+      setResetNotice(res);
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  const renderEmailForm = () => (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label
+          htmlFor="login-email"
+          className="mb-1.5 block text-sm font-medium text-stone-800"
+        >
+          Email
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@email.com"
+          className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-950 focus:border-teal-700 focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label
+            htmlFor="login-password"
+            className="block text-sm font-medium text-stone-800"
+          >
+            Password
+          </label>
+          <button
+            type="button"
+            disabled={isResetting}
+            onClick={() => void handleForgotPassword()}
+            className="min-h-8 text-xs font-semibold text-teal-700 hover:text-teal-800 disabled:opacity-60"
+          >
+            {isResetting
+              ? t("Sending...", "Ipinapadala...")
+              : t("Forgot password?", "Nakalimutan ang password?")}
+          </button>
+        </div>
+        <div className="relative flex items-center">
+          <input
+            id="login-password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 pr-12 text-base text-stone-950 focus:border-teal-700 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-pressed={showPassword}
+            aria-label={
+              showPassword
+                ? t("Hide password", "Itago ang password")
+                : t("Show password", "Ipakita ang password")
+            }
+            className="absolute right-1.5 inline-flex h-10 w-10 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-100"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {resetNotice && (
+        <p
+          role="status"
+          className={`rounded-xl px-3.5 py-2.5 text-sm font-medium ring-1 ${
+            resetNotice.ok
+              ? "bg-emerald-50 text-emerald-900 ring-emerald-200"
+              : "bg-amber-50 text-amber-900 ring-amber-200"
+          }`}
+        >
+          {resetNotice.message}
+        </p>
+      )}
+
+      {errorMessage && (
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800 ring-1 ring-rose-200"
+        >
+          {errorMessage}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="min-h-12 w-full rounded-xl bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+      >
+        {isSubmitting
+          ? t("Please wait...", "Sandali lang...")
+          : t("Sign in", "Pumasok")}
+      </button>
+    </form>
+  );
 
   return (
     <div className="min-h-dvh bg-[#faf7f2] lg:grid lg:grid-cols-12">
@@ -146,7 +274,7 @@ export default function LoginPage() {
         </p>
       </aside>
 
-      {/* Main Form & 1-Tap Role Selection */}
+      {/* Main Form & Role Selection */}
       <main className="min-h-dvh bg-gradient-to-b from-teal-50/70 via-[#faf7f2] to-[#faf7f2] px-4 py-5 sm:px-6 sm:py-10 lg:col-span-7 lg:flex lg:flex-col lg:justify-center lg:bg-none lg:bg-[#faf7f2] lg:px-10 pc:px-16">
         <div className="mx-auto w-full max-w-md space-y-6 sm:max-w-2xl sm:space-y-8 lg:max-w-xl pc:max-w-2xl">
           {/* Header + Compact Language Switcher */}
@@ -197,142 +325,86 @@ export default function LoginPage() {
             </div>
           </header>
 
-          <section className="space-y-1.5">
-            <h1 className="hero-title font-semibold tracking-tight text-stone-950">
-              {t("Who are you?", "Sino ka?")}
-            </h1>
-            <p className="text-base text-stone-600 sm:text-lg">
-              {t("Tap one to continue.", "Pindutin ang isa para magpatuloy.")}
-            </p>
-          </section>
-
-          {/* 1-Column Phone -> 2x2 Grid on Tablet / Laptop / PC */}
-          <section className="space-y-3" aria-label={t("Choose your role", "Piliin ang iyong papel")}>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
-              {ROLE_CARDS.map(({ role, icon: Icon, tone }) => {
-                const meta = ROLE_META[role];
-                return (
-                  <button
-                    key={role}
-                    type="button"
-                    disabled={loadingRole !== null}
-                    onClick={() => {
-                      void handleRole(role);
-                    }}
-                    className="home-tile flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 disabled:opacity-60 sm:min-h-24"
-                  >
-                    <span
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
-                    >
-                      <Icon className="h-6 w-6" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold text-stone-950 sm:text-lg">
-                        {loadingRole === role
-                          ? t("Opening...", "Binubuksan...")
-                          : fil
-                            ? meta.labelFil
-                            : meta.label}
-                      </span>
-                      <span className="mt-0.5 block text-xs leading-snug text-stone-600 sm:text-sm">
-                        {fil ? meta.shortDescFil : meta.shortDesc}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="px-1 text-xs text-stone-500 sm:text-sm">
-              {t(
-                "Demo mode: tapping a card opens a sample account immediately.",
-                "Demo mode: ang pagpindot ay agad magbubukas ng sample account."
-              )}
-            </p>
-          </section>
-
-          {/* Email sign in tucked cleanly inside disclosure */}
-          <details className="rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-5">
-            <summary className="cursor-pointer text-base font-semibold text-stone-950">
-              {t("I already have an account", "May account na ako")}
-            </summary>
-
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="mb-1.5 block text-sm font-medium text-stone-800"
-                >
-                  Email
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@email.com"
-                  className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-950 focus:border-teal-700 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-sm font-medium text-stone-800"
-                >
-                  Password
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 pr-12 text-base text-stone-950 focus:border-teal-700 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-pressed={showPassword}
-                    aria-label={
-                      showPassword
-                        ? t("Hide password", "Itago ang password")
-                        : t("Show password", "Ipakita ang password")
-                    }
-                    className="absolute right-1.5 inline-flex h-10 w-10 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-100"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {errorMessage && (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800 ring-1 ring-rose-200"
-                >
-                  {errorMessage}
+          {demoEnabled ? (
+            <>
+              <section className="space-y-1.5">
+                <h1 className="hero-title font-semibold tracking-tight text-stone-950">
+                  {t("Who are you?", "Sino ka?")}
+                </h1>
+                <p className="text-base text-stone-600 sm:text-lg">
+                  {t("Tap one to continue.", "Pindutin ang isa para magpatuloy.")}
                 </p>
-              )}
+              </section>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="min-h-12 w-full rounded-xl bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
-              >
-                {isSubmitting
-                  ? t("Please wait...", "Sandali lang...")
-                  : t("Sign in", "Pumasok")}
-              </button>
-            </form>
-          </details>
+              <section className="space-y-3" aria-label={t("Choose your role", "Piliin ang iyong papel")}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
+                  {ROLE_CARDS.map(({ role, icon: Icon, tone }) => {
+                    const meta = ROLE_META[role];
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        disabled={loadingRole !== null}
+                        onClick={() => {
+                          void handleRole(role);
+                        }}
+                        className="home-tile flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 disabled:opacity-60 sm:min-h-24"
+                      >
+                        <span
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
+                        >
+                          <Icon className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base font-semibold text-stone-950 sm:text-lg">
+                            {loadingRole === role
+                              ? t("Opening...", "Binubuksan...")
+                              : fil
+                                ? meta.labelFil
+                                : meta.label}
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-stone-600 sm:text-sm">
+                            {fil ? meta.shortDescFil : meta.shortDesc}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="px-1 text-xs text-stone-500 sm:text-sm">
+                  {t(
+                    "Demo mode: tapping a card opens a sample account immediately.",
+                    "Demo mode: ang pagpindot ay agad magbubukas ng sample account."
+                  )}
+                </p>
+              </section>
+
+              <details className="rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-5">
+                <summary className="cursor-pointer text-base font-semibold text-stone-950">
+                  {t("I already have an account", "May account na ako")}
+                </summary>
+                <div className="mt-4">{renderEmailForm()}</div>
+              </details>
+            </>
+          ) : (
+            <>
+              <section className="space-y-1.5">
+                <h1 className="hero-title font-semibold tracking-tight text-stone-950">
+                  {t("Sign in", "Pumasok")}
+                </h1>
+                <p className="text-base text-stone-600 sm:text-lg">
+                  {t(
+                    "Enter your clinic or citizen account.",
+                    "Ilagay ang iyong email at password."
+                  )}
+                </p>
+              </section>
+
+              <section className="rounded-2xl bg-white p-5 ring-1 ring-stone-200 sm:p-6">
+                {renderEmailForm()}
+              </section>
+            </>
+          )}
 
           <p className="text-center text-base text-stone-700">
             {t("New here?", "Bago ka rito?")}{" "}

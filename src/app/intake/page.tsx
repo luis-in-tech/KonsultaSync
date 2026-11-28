@@ -18,6 +18,7 @@ import {
   Split,
 } from "lucide-react";
 import { useKonsulta } from "@/context/KonsultaContext";
+import { buildAuthorizedHeaders } from "@/lib/auth";
 import { DEMO_VAULT_PASSPHRASE } from "@/lib/crypto";
 import {
   createAndSaveOfflineEncounter,
@@ -449,18 +450,17 @@ export default function OfflineIntakeWizardPage() {
           "local-cloud-fallback";
 
         try {
+          const headers = await buildAuthorizedHeaders(user?.role ?? "BHW");
           const res = await fetch("/api/pecws/submit", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-konsulta-role": user?.role ?? "BHW",
-            },
+            headers,
             body: JSON.stringify({
               encounterId: saved.id,
               claimNumber: saved.claimNumber,
               facilityCode: saved.facilityCode,
               tranche: saved.tranche,
               capitationAmountPhp: saved.capitationAmountPhp,
+              actor: user?.fullName,
               envelope: saved.pecwsEnvelope,
             }),
           });

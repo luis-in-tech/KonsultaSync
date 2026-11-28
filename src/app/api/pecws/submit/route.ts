@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isValidUserRole } from "@/lib/auth";
-import { getSupabaseClient } from "@/lib/supabase";
+import { isDemoModeEnabled, isValidUserRole } from "@/lib/auth";
+import { verifySupabaseUserFromToken } from "@/lib/supabase";
 
 const PecwsEnvelopeSchema = z.object({
   docMimeType: z.literal("text/xml"),
@@ -21,6 +21,7 @@ const SubmitRequestSchema = z.object({
   facilityCode: z.string().min(3),
   tranche: z.enum(["TRANCHE_1", "TRANCHE_2"]),
   capitationAmountPhp: z.number().positive(),
+  actor: z.string().min(1).max(160).optional(),
   envelope: PecwsEnvelopeSchema,
 });
 
@@ -30,15 +31,94 @@ function buildTrackingNumber(claimNumber: string): string {
   return `TRK-2026-MEY-${suffix}-${stamp}`;
 }
 
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get("authorization");
+  if (!auth) return null;
+  if (!auth.toLowerCase().startsWith("bearer ")) return null;
+  const token = auth.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
+async function forwardToPhilHealthGateway(params: {
+  claimNumber: string;
+  facilityCode: string;
+  tranche: string;
+  envelope: z.infer<typeof PecwsEnvelopeSchema>;
+}): Promise<{ trackingNumber?: string; forwarded: boolean }> {
+  const endpoint = process.env.PHILHEALTH_PECWS_ENDPOINT?.trim();
+  const apiKey = process.env.PHILHEALTH_FACILITY_API_KEY?.trim();
+  if (!endpoint || !apiKey || !endpoint.startsWith("http")) {
+    return { forwarded: false };
+  }
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+        "X-PhilHealth-Cert-Id":
+          process.env.PHILHEALTH_SOFTWARE_CERT_ID?.trim() ?? "",
+      },
+      body: JSON.stringify({
+        claimNumber: params.claimNumber,
+        facilityCode: params.facilityCode,
+        tranche: params.tranche,
+        envelope: params.envelope,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      return { forwarded: false };
+    }
+    const json = (await res.json()) as { trackingNumber?: unknown };
+    return {
+      forwarded: true,
+      trackingNumber:
+        typeof json.trackingNumber === "string" && json.trackingNumber.trim()
+          ? json.trackingNumber.trim()
+          : undefined,
+    };
+  } catch {
+    return { forwarded: false };
+  }
+}
+
 export async function POST(request: Request) {
-  const roleHeader = request.headers.get("x-konsulta-role");
-  if (!isValidUserRole(roleHeader)) {
+  const bearerToken = extractBearerToken(request);
+  const verifiedUser = bearerToken
+    ? await verifySupabaseUserFromToken(bearerToken)
+    : null;
+
+  if (bearerToken && !verifiedUser) {
     return NextResponse.json(
-      { ok: false, error: "Authentication required (missing or invalid role)." },
+      { ok: false, error: "Invalid or expired Supabase session token." },
       { status: 401 }
     );
   }
-  if (roleHeader === "PATIENT") {
+
+  let effectiveRole: "MHO_ADMIN" | "ENCODER" | "BHW" | "PATIENT";
+  if (verifiedUser) {
+    effectiveRole = verifiedUser.role;
+  } else {
+    if (!isDemoModeEnabled()) {
+      return NextResponse.json(
+        { ok: false, error: "Authentication required (Bearer token missing)." },
+        { status: 401 }
+      );
+    }
+    const roleHeader = request.headers.get("x-konsulta-role");
+    if (!isValidUserRole(roleHeader)) {
+      return NextResponse.json(
+        { ok: false, error: "Authentication required (missing or invalid role)." },
+        { status: 401 }
+      );
+    }
+    effectiveRole = roleHeader;
+  }
+
+  if (effectiveRole === "PATIENT") {
     return NextResponse.json(
       {
         ok: false,
@@ -73,12 +153,22 @@ export async function POST(request: Request) {
 
   const payload = parsed.data;
   const receivedAt = new Date().toISOString();
-  const trackingNumber = buildTrackingNumber(payload.claimNumber);
 
-  const supabase = getSupabaseClient();
-  if (supabase) {
+  const gatewayResult = await forwardToPhilHealthGateway({
+    claimNumber: payload.claimNumber,
+    facilityCode: payload.facilityCode,
+    tranche: payload.tranche,
+    envelope: payload.envelope,
+  });
+
+  const trackingNumber =
+    gatewayResult.trackingNumber ?? buildTrackingNumber(payload.claimNumber);
+  const actorLabel =
+    payload.actor ?? verifiedUser?.fullName ?? `${effectiveRole} Staff`;
+
+  if (verifiedUser) {
     try {
-      const { error } = await supabase.from("pecws_claims").upsert(
+      const { error } = await verifiedUser.client.from("pecws_claims").upsert(
         {
           claim_number: payload.claimNumber,
           facility_code: payload.facilityCode,
@@ -95,12 +185,21 @@ export async function POST(request: Request) {
       );
 
       if (!error) {
+        await verifiedUser.client.from("sync_audit_logs").insert({
+          claim_number: payload.claimNumber,
+          facility_code: payload.facilityCode,
+          action: "PECWS_TRANSMISSION_ACK",
+          actor: actorLabel,
+          details: `Verified JWT (${effectiveRole}) and persisted encrypted ${payload.tranche} envelope (${trackingNumber})${gatewayResult.forwarded ? " + forwarded to PhilHealth PECWS gateway" : ""}.`,
+        });
+
         return NextResponse.json({
           ok: true,
           mode: "supabase",
           claimNumber: payload.claimNumber,
           trackingNumber,
           receivedAt,
+          philhealthForwarded: gatewayResult.forwarded,
           message:
             "Encrypted PECWS 3.0 envelope verified and persisted to Supabase PostgreSQL.",
         });
@@ -116,7 +215,9 @@ export async function POST(request: Request) {
     claimNumber: payload.claimNumber,
     trackingNumber,
     receivedAt,
-    message:
-      "Supabase unreachable or unconfigured; encrypted PECWS 3.0 envelope accepted via Local Cloud Mirror Fallback.",
+    philhealthForwarded: gatewayResult.forwarded,
+    message: verifiedUser
+      ? "Supabase database permissions or table unreachable; encrypted PECWS 3.0 envelope accepted via Local Cloud Mirror Fallback."
+      : "Demo or offline session; encrypted PECWS 3.0 envelope accepted via Local Cloud Mirror Fallback.",
   });
 }

@@ -26,7 +26,9 @@ import {
   ROLE_META,
   canAccessRoute,
   hasPermission,
+  isDemoModeEnabled,
 } from "@/lib/auth";
+import { InstallAppButton } from "./PwaManager";
 import { getDb } from "@/lib/db";
 import { UI_COPY } from "@/lib/i18n";
 import { RHU_MEYCAUAYAN_CONFIG } from "@/lib/philhealth-validator";
@@ -171,7 +173,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const roleMeta = ROLE_META[user.role];
   const isAuthorized = canAccessRoute(user.role, pathname);
   const canManageVault = hasPermission(user.role, "manage_vault");
-  const canSeedDemo = hasPermission(user.role, "seed_demo");
+  const canSeedDemo =
+    isDemoModeEnabled() && hasPermission(user.role, "seed_demo");
   const isCitizen = user.role === "PATIENT";
 
   const pageTitleMap: Record<string, string> = {
@@ -345,6 +348,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </button>
         )}
+
+        <InstallAppButton />
       </div>
     </div>
   );
