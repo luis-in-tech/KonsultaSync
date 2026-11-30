@@ -18,6 +18,7 @@ import {
   ANNUAL_CAPITATION_PHP,
   KONSULTA_LABS,
   KONSULTA_MEDICINES,
+  computeAgeFromBirthdate,
   formatPin,
   lookupIcd10Description,
   normalizePin,
@@ -197,6 +198,12 @@ export default function CitizenPortalPage() {
                         </p>
                         <p className="text-sm text-stone-500">
                           {visitDateLabel} · Barangay {phi.barangay}
+                          {phi.patientBirthdate && (() => {
+                            const age = computeAgeFromBirthdate(phi.patientBirthdate);
+                            return age !== null
+                              ? ` · ${isFil ? `Edad ${age}` : `Age ${age}`}`
+                              : "";
+                          })()}
                         </p>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">

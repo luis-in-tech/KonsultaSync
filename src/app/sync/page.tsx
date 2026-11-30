@@ -35,6 +35,7 @@ import {
 import {
   type EncounterPhiPayload,
   autoRectifyEncounterPhi,
+  computeAgeFromBirthdate,
   formatPin,
 } from "@/lib/philhealth-validator";
 import { useDecryptedEncounters } from "@/lib/useDecryptedEncounters";
@@ -274,6 +275,10 @@ export default function BatchSyncWorkbenchPage() {
   };
 
   const activePhi = activeClaim ? decryptedMap[activeClaim.id] : undefined;
+  const activeAge = computeAgeFromBirthdate(activePhi?.patientBirthdate);
+  const step1Done = groups.flagged.length === 0;
+  const step2Done = connectivityMode === "ONLINE";
+  const step3Ready = step1Done && step2Done && groups.ready.length > 0;
 
   return (
     <div className="space-y-6">
@@ -337,6 +342,112 @@ export default function BatchSyncWorkbenchPage() {
           </button>
         </div>
       </section>
+
+      {/* Guided 3-Step Sending Process Strip */}
+      <ol
+        aria-label={fil ? "Mga hakbang sa pagpapadala" : "Sending process steps"}
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+      >
+        <li
+          className={`flex items-center gap-3 rounded-2xl border p-3.5 text-xs ${
+            step1Done
+              ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
+              : "border-rose-300 bg-rose-50/70 text-rose-950 ring-1 ring-rose-300"
+          }`}
+        >
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+              step1Done ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
+            }`}
+          >
+            {step1Done ? "✓" : "1"}
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {fil ? "1. Ayusin ang may mali" : "1. Fix flagged mistakes"}
+            </p>
+            <p className="text-stone-600">
+              {step1Done
+                ? fil
+                  ? "Lahat ng rekord ay tama na."
+                  : "All records verified."
+                : fil
+                  ? `${groups.flagged.length} rekord ang may pulang babala.`
+                  : `${groups.flagged.length} record needs repair below.`}
+            </p>
+          </div>
+        </li>
+
+        <li
+          className={`flex items-center gap-3 rounded-2xl border p-3.5 text-xs ${
+            step2Done
+              ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
+              : step1Done
+                ? "border-amber-300 bg-amber-50/70 text-amber-950 ring-1 ring-amber-300"
+                : "border-stone-200 bg-white text-stone-700"
+          }`}
+        >
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+              step2Done
+                ? "bg-emerald-600 text-white"
+                : "bg-stone-800 text-white"
+            }`}
+          >
+            {step2Done ? "✓" : "2"}
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {fil ? "2. Kumonekta sa internet" : "2. Connect to RHU hotspot"}
+            </p>
+            <p className="text-stone-600">
+              {step2Done
+                ? fil
+                  ? "Konektado at handa na."
+                  : "Online channel ready."
+                : fil
+                  ? "Pindutin ang Get connected."
+                  : "Tap Get connected when ready."}
+            </p>
+          </div>
+        </li>
+
+        <li
+          className={`flex items-center gap-3 rounded-2xl border p-3.5 text-xs ${
+            groups.ready.length === 0 && step1Done
+              ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
+              : step3Ready
+                ? "border-teal-400 bg-teal-50/70 text-teal-950 ring-1 ring-teal-400"
+                : "border-stone-200 bg-white text-stone-700"
+          }`}
+        >
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+              groups.ready.length === 0 && step1Done
+                ? "bg-emerald-600 text-white"
+                : step3Ready
+                  ? "bg-teal-700 text-white"
+                  : "bg-stone-200 text-stone-700"
+            }`}
+          >
+            {groups.ready.length === 0 && step1Done ? "✓" : "3"}
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {fil ? "3. Ipadala sa PhilHealth" : "3. Send to PhilHealth"}
+            </p>
+            <p className="text-stone-600">
+              {groups.ready.length === 0 && step1Done
+                ? fil
+                  ? "Naipadala na lahat."
+                  : "All queued claims sent."
+                : fil
+                  ? `${groups.ready.length} rekord ang handang ipadala.`
+                  : `${groups.ready.length} claim(s) ready to transmit.`}
+            </p>
+          </div>
+        </li>
+      </ol>
 
       {/* 4-Tier Master-Detail-Log: Stacked Phone -> 2-Col Inbox Tablet -> Split-Pane Laptop -> 3-Pane Command Center PC */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-stone-200 lg:bg-white lg:divide-x lg:divide-stone-200">
@@ -492,6 +603,13 @@ export default function BatchSyncWorkbenchPage() {
                       <p className="font-mono text-stone-600">
                         {formatPin(activePhi.philhealthPin)}
                       </p>
+                      {(activePhi.patientBirthdate || activePhi.patientSex) && (
+                        <p className="mt-0.5 text-stone-600">
+                          {activePhi.patientBirthdate ?? "—"}{" "}
+                          {activeAge !== null ? `(${activeAge} yrs)` : ""} ·{" "}
+                          {activePhi.patientSex ?? "—"}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <p className="mt-1 font-mono text-stone-500">

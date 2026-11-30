@@ -8,9 +8,11 @@ import {
   Activity,
   ClipboardPlus,
   DatabaseBackup,
+  Eye,
   FileSpreadsheet,
   Globe,
   HeartPulse,
+  HelpCircle,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -29,6 +31,7 @@ import {
   isDemoModeEnabled,
 } from "@/lib/auth";
 import { InstallAppButton } from "./PwaManager";
+import { TutorialBubble } from "./TutorialBubble";
 import { getDb } from "@/lib/db";
 import { UI_COPY } from "@/lib/i18n";
 import { RHU_MEYCAUAYAN_CONFIG } from "@/lib/philhealth-validator";
@@ -60,6 +63,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     logout,
     language,
     toggleLanguage,
+    isDyslexiaMode,
+    toggleDyslexiaMode,
+    openTutorial,
     connectivityMode,
     toggleConnectivity,
     isVaultUnlocked,
@@ -317,17 +323,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <button
             type="button"
-            onClick={() => {
-              onNavigate?.();
-              logout();
-              router.replace("/login");
-            }}
-            className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            aria-pressed={isDyslexiaMode}
+            onClick={toggleDyslexiaMode}
+            className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              isDyslexiaMode
+                ? "border-teal-700 bg-teal-700 text-white"
+                : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
-            <span className="truncate">{copy.signOut}</span>
+            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {fil ? "Easy-Read" : "Dyslexia"}
+            </span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            logout();
+            router.replace("/login");
+          }}
+          className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
+          <span className="truncate">{copy.signOut}</span>
+        </button>
 
         {canSeedDemo && (
           <button
@@ -482,6 +504,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                onClick={openTutorial}
+                aria-label={fil ? "Buksan ang gabay" : "Open step-by-step guide"}
+                className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-50 sm:px-3"
+              >
+                <HelpCircle className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                <span className="hidden sm:inline">{fil ? "Gabay" : "Guide"}</span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={isDyslexiaMode}
+                onClick={toggleDyslexiaMode}
+                aria-label={
+                  fil
+                    ? "Palakihin at paluwagin ang sulat para sa dyslexia"
+                    : "Toggle Easy-Read Dyslexia Mode"
+                }
+                className={`hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors sm:inline-flex ${
+                  isDyslexiaMode
+                    ? "border-teal-700 bg-teal-700 text-white"
+                    : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                }`}
+              >
+                <span className="font-semibold">Aa</span>
+                <span className="hidden lg:inline">
+                  {fil ? "Easy-Read" : "Dyslexia Mode"}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={toggleLanguage}
                 aria-label={`Switch language (${copy.langToggleLabel})`}
                 className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 hover:bg-stone-50 sm:inline-flex lg:hidden"
@@ -591,6 +644,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </main>
+
+        <TutorialBubble route={pathname} />
 
         {/* TIER 1 (Phone < 640px): Fixed Safe-Area Bottom Tab Bar */}
         {navItems.length > 0 && (

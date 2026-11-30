@@ -47,6 +47,9 @@ export type BeneficiaryCategory =
   | "Indigent"
   | "Formal";
 
+export type PatientSex = "Female" | "Male";
+export type CivilStatus = "Single" | "Married" | "Widowed" | "Separated";
+
 export type VisitType = "FPE" | "FOLLOW_UP";
 
 export type ClaimTranche = "TRANCHE_1" | "TRANCHE_2";
@@ -272,6 +275,10 @@ export interface ClinicalVitals {
 
 export interface EncounterPhiPayload {
   patientFullName: string;
+  patientBirthdate?: string;
+  patientSex?: PatientSex;
+  patientCivilStatus?: CivilStatus;
+  patientContactNumber?: string;
   philhealthPin: string;
   barangay: string;
   beneficiaryCategory: BeneficiaryCategory;
@@ -285,6 +292,32 @@ export interface EncounterPhiPayload {
   hasESOA: boolean;
   hasClaimSignatureForm: boolean;
   attendingClinician: string;
+}
+
+export function computeAgeFromBirthdate(birthdate?: string): number | null {
+  if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) {
+    return null;
+  }
+  const [y, m, d] = birthdate.split("-").map(Number);
+  const dob = new Date(y, m - 1, d);
+  if (
+    Number.isNaN(dob.getTime()) ||
+    dob.getFullYear() !== y ||
+    dob.getMonth() !== m - 1 ||
+    dob.getDate() !== d
+  ) {
+    return null;
+  }
+  const now = new Date();
+  if (dob.getTime() > now.getTime() || y < 1900) {
+    return null;
+  }
+  let age = now.getFullYear() - y;
+  const monthDiff = now.getMonth() - (m - 1);
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d)) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 130 ? age : null;
 }
 
 export interface ValidationIssue {
@@ -502,6 +535,19 @@ export function validateEncounterPhi(phi: EncounterPhiPayload): ValidationResult
       severity: "ERROR",
       autoFixable: true,
     });
+  }
+
+  if (phi.patientBirthdate && phi.patientBirthdate.trim().length > 0) {
+    const computedAge = computeAgeFromBirthdate(phi.patientBirthdate.trim());
+    if (computedAge === null) {
+      errors.push({
+        code: "INVALID_BIRTHDATE",
+        field: "patientBirthdate",
+        message: "Patient birthday must be a valid date between 1900 and today.",
+        severity: "ERROR",
+        autoFixable: false,
+      });
+    }
   }
 
   const { systolicBp, diastolicBp, weightKg, heightCm, fastingBloodSugarMgDl } =
@@ -914,6 +960,10 @@ export function buildEClaimsXml(params: {
           CF1: {
             "@_pMemberPIN": normalizedPin,
             "@_pPatientName": phi.patientFullName,
+            "@_pPatientBirthDate": phi.patientBirthdate ?? "",
+            "@_pPatientSex": phi.patientSex ?? "",
+            "@_pCivilStatus": phi.patientCivilStatus ?? "",
+            "@_pContactNo": phi.patientContactNumber ?? "",
             "@_pMemberCategory": phi.beneficiaryCategory,
             "@_pHasCSF": phi.hasClaimSignatureForm ? "Y" : "N",
           },

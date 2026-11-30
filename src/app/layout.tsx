@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Lexend } from "next/font/google";
 import "./globals.css";
 import { KonsultaProvider } from "@/context/KonsultaContext";
 import { AppShell } from "@/components/AppShell";
@@ -9,6 +9,12 @@ import { VaultUnlockDialog } from "@/components/VaultUnlockDialog";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const lexend = Lexend({
+  subsets: ["latin"],
+  variable: "--font-lexend",
   display: "swap",
 });
 
@@ -50,7 +56,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${lexend.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="min-h-dvh bg-[#faf7f2] text-stone-950 antialiased">
         <KonsultaProvider>
           <PwaManager />

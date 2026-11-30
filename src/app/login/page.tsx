@@ -11,10 +11,12 @@ import {
   Eye,
   EyeOff,
   HeartPulse,
+  HelpCircle,
   ShieldCheck,
   Stethoscope,
   WifiOff,
 } from "lucide-react";
+import { TutorialBubble } from "@/components/TutorialBubble";
 import { useKonsulta } from "@/context/KonsultaContext";
 import {
   ROLE_META,
@@ -36,7 +38,15 @@ const ROLE_CARDS: ReadonlyArray<{
 
 export default function LoginPage() {
   const router = useRouter();
-  const { language, setLanguage, login, loginAsDemoRole } = useKonsulta();
+  const {
+    language,
+    setLanguage,
+    isDyslexiaMode,
+    toggleDyslexiaMode,
+    openTutorial,
+    login,
+    loginAsDemoRole,
+  } = useKonsulta();
 
   const fil = language === "fil";
   const t = (en: string, tl: string) => (fil ? tl : en);
@@ -275,10 +285,10 @@ export default function LoginPage() {
       </aside>
 
       {/* Main Form & Role Selection */}
-      <main className="min-h-dvh bg-gradient-to-b from-teal-50/70 via-[#faf7f2] to-[#faf7f2] px-4 py-5 sm:px-6 sm:py-10 lg:col-span-7 lg:flex lg:flex-col lg:justify-center lg:bg-none lg:bg-[#faf7f2] lg:px-10 pc:px-16">
-        <div className="mx-auto w-full max-w-md space-y-6 sm:max-w-2xl sm:space-y-8 lg:max-w-xl pc:max-w-2xl">
-          {/* Header + Compact Language Switcher */}
-          <header className="flex items-center justify-between gap-2">
+      <main className="min-h-dvh bg-gradient-to-b from-teal-50/70 via-[#faf7f2] to-[#faf7f2] px-4 py-5 sm:px-6 sm:py-8 lg:col-span-7 lg:flex lg:flex-col lg:justify-center lg:bg-none lg:bg-[#faf7f2] lg:px-10 pc:px-16">
+        <div className="mx-auto w-full max-w-md space-y-5 sm:max-w-2xl sm:space-y-7 lg:max-w-xl pc:max-w-2xl">
+          {/* Header + Easy-Read, Guide & Language Controls */}
+          <header className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-2xs sm:h-11 sm:w-11 sm:rounded-2xl">
                 <Activity className="h-5 w-5" aria-hidden="true" />
@@ -297,42 +307,87 @@ export default function LoginPage() {
               RHU Meycauayan · Offline-First Health Portal
             </p>
 
-            <div
-              role="group"
-              aria-label="Language"
-              className="flex shrink-0 rounded-xl bg-white p-1 ring-1 ring-stone-200"
-            >
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                aria-pressed={!fil}
-                onClick={() => setLanguage("en")}
-                className={`min-h-10 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
-                  !fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
-                }`}
+                onClick={openTutorial}
+                aria-label={t("Open quick guide", "Buksan ang gabay")}
+                className="inline-flex h-10 items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
               >
-                English
+                <HelpCircle className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                <span className="hidden sm:inline">{t("Guide", "Gabay")}</span>
               </button>
+
               <button
                 type="button"
-                aria-pressed={fil}
-                onClick={() => setLanguage("fil")}
-                className={`min-h-10 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
-                  fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                aria-pressed={isDyslexiaMode}
+                onClick={toggleDyslexiaMode}
+                aria-label={t("Toggle Easy-Read Dyslexia Mode", "Easy-Read Mode")}
+                className={`inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+                  isDyslexiaMode
+                    ? "border-teal-700 bg-teal-700 text-white"
+                    : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                 }`}
               >
-                Tagalog
+                <span>Aa</span>
+                <span className="hidden sm:inline">
+                  {fil ? "Easy-Read" : "Dyslexia"}
+                </span>
               </button>
+
+              <div
+                role="group"
+                aria-label="Language"
+                className="flex shrink-0 rounded-xl bg-white p-1 ring-1 ring-stone-200"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!fil}
+                  onClick={() => setLanguage("en")}
+                  className={`min-h-8 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3 ${
+                    !fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={fil}
+                  onClick={() => setLanguage("fil")}
+                  className={`min-h-8 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3 ${
+                    fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                  }`}
+                >
+                  FIL
+                </button>
+              </div>
             </div>
           </header>
 
+          {/* Compact Teal Welcome Strip on Tablet to Fill Space Harmoniously */}
+          <div className="hidden rounded-2xl bg-gradient-to-r from-teal-700 to-emerald-600 p-4 text-white sm:flex sm:items-center sm:justify-between sm:gap-4 lg:hidden">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-teal-100">
+                PhilHealth Konsulta / YAKAP
+              </p>
+              <p className="mt-0.5 text-sm font-medium">
+                {t(
+                  "Offline-ready clinic & citizen records · ₱1,700 annual free care",
+                  "Gumagana kahit walang internet · ₱1,700 libreng benepisyo"
+                )}
+              </p>
+            </div>
+            <ShieldCheck className="h-7 w-7 shrink-0 text-teal-100" aria-hidden="true" />
+          </div>
+
           {demoEnabled ? (
             <>
-              <section className="space-y-1.5">
+              <section className="space-y-1.5 text-center sm:text-left">
                 <h1 className="hero-title font-semibold tracking-tight text-stone-950">
                   {t("Who are you?", "Sino ka?")}
                 </h1>
                 <p className="text-base text-stone-600 sm:text-lg">
-                  {t("Tap one to continue.", "Pindutin ang isa para magpatuloy.")}
+                  {t("Tap one large card to continue.", "Pindutin ang isang malaking card para magpatuloy.")}
                 </p>
               </section>
 
@@ -348,12 +403,12 @@ export default function LoginPage() {
                         onClick={() => {
                           void handleRole(role);
                         }}
-                        className="home-tile flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 disabled:opacity-60 sm:min-h-24"
+                        className="home-tile flex min-h-24 w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 disabled:opacity-60 sm:min-h-28"
                       >
                         <span
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
+                          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${tone}`}
                         >
-                          <Icon className="h-6 w-6" aria-hidden="true" />
+                          <Icon className="action-icon h-7 w-7" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-base font-semibold text-stone-950 sm:text-lg">
@@ -371,7 +426,7 @@ export default function LoginPage() {
                     );
                   })}
                 </div>
-                <p className="px-1 text-xs text-stone-500 sm:text-sm">
+                <p className="px-1 text-center text-xs text-stone-500 sm:text-left sm:text-sm">
                   {t(
                     "Demo mode: tapping a card opens a sample account immediately.",
                     "Demo mode: ang pagpindot ay agad magbubukas ng sample account."
@@ -416,6 +471,8 @@ export default function LoginPage() {
             </Link>
           </p>
         </div>
+
+        <TutorialBubble route="/login" />
       </main>
     </div>
   );

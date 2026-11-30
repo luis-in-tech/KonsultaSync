@@ -25,6 +25,7 @@ import {
   type ClaimStatus,
   type ClaimTranche,
   RHU_MEYCAUAYAN_CONFIG,
+  computeAgeFromBirthdate,
   formatPin,
   lookupIcd10Description,
 } from "@/lib/philhealth-validator";
@@ -568,6 +569,20 @@ export default function ClaimsRegistryPage() {
                           <dd className="font-mono text-xs text-stone-500">
                             {formatPin(activePhi.philhealthPin)}
                           </dd>
+                          {(activePhi.patientBirthdate || activePhi.patientSex) && (
+                            <dd className="mt-0.5 text-xs text-stone-600">
+                              DOB: {activePhi.patientBirthdate ?? "—"}{" "}
+                              {(() => {
+                                const age = computeAgeFromBirthdate(
+                                  activePhi.patientBirthdate
+                                );
+                                return age !== null ? `(${age} yrs)` : "";
+                              })()} · {activePhi.patientSex ?? "—"}
+                              {activePhi.patientContactNumber
+                                ? ` · ${activePhi.patientContactNumber}`
+                                : ""}
+                            </dd>
+                          )}
                         </div>
                         <div className="grid grid-cols-2 gap-3 py-3">
                           <div>

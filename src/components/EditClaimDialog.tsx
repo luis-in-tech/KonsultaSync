@@ -7,6 +7,7 @@ import { decryptJson } from "@/lib/crypto";
 import { type EncounterRecord, reencryptAndSaveEncounter } from "@/lib/db";
 import {
   type EncounterPhiPayload,
+  type PatientSex,
   autoRectifyEncounterPhi,
   validateEncounterPhi,
 } from "@/lib/philhealth-validator";
@@ -236,6 +237,52 @@ export function EditClaimDialog({
                     }
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
                   />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-patient-birthdate"
+                    className="mb-1 block text-xs font-medium text-stone-700"
+                  >
+                    Birthday (Date of Birth)
+                  </label>
+                  <input
+                    id="edit-patient-birthdate"
+                    type="date"
+                    min="1900-01-01"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={phi.patientBirthdate ?? ""}
+                    onChange={(e) =>
+                      setPhi({
+                        ...phi,
+                        patientBirthdate: e.target.value || undefined,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-patient-sex"
+                    className="mb-1 block text-xs font-medium text-stone-700"
+                  >
+                    Sex
+                  </label>
+                  <select
+                    id="edit-patient-sex"
+                    value={phi.patientSex ?? "Female"}
+                    onChange={(e) =>
+                      setPhi({
+                        ...phi,
+                        patientSex: e.target.value as PatientSex,
+                      })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
+                  >
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
                 </div>
 
                 <div>

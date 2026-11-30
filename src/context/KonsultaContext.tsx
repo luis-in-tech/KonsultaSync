@@ -59,6 +59,10 @@ interface KonsultaContextValue {
   language: UiLanguage;
   setLanguage: (lang: UiLanguage) => void;
   toggleLanguage: () => void;
+  isDyslexiaMode: boolean;
+  toggleDyslexiaMode: () => void;
+  tourRequestCount: number;
+  openTutorial: () => void;
   connectivityMode: ConnectivityMode;
   setConnectivityMode: (mode: ConnectivityMode) => void;
   toggleConnectivity: () => void;
@@ -77,6 +81,7 @@ interface KonsultaContextValue {
 }
 
 const LANG_STORAGE_KEY = "konsultasync_lang_v1";
+const EASY_READ_STORAGE_KEY = "konsultasync_easy_read_v1";
 const KonsultaContext = createContext<KonsultaContextValue | null>(null);
 
 export function KonsultaProvider({
@@ -88,6 +93,8 @@ export function KonsultaProvider({
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [user, setUser] = useState<AuthSession | null>(null);
   const [language, setLanguageState] = useState<UiLanguage>("en");
+  const [isDyslexiaMode, setIsDyslexiaMode] = useState(false);
+  const [tourRequestCount, setTourRequestCount] = useState(0);
   const [connectivityMode, setConnectivityModeState] =
     useState<ConnectivityMode>("OFFLINE");
   const [vaultPassphrase, setVaultPassphrase] = useState<string | null>(
@@ -129,6 +136,13 @@ export function KonsultaProvider({
         if (storedLang === "fil" || storedLang === "en") {
           setLanguageState(storedLang);
         }
+        const storedEasyRead =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem(EASY_READ_STORAGE_KEY)
+            : null;
+        if (storedEasyRead === "true") {
+          setIsDyslexiaMode(true);
+        }
         setUser(storedSession);
         setIsReady(true);
         setIsAuthLoading(false);
@@ -144,6 +158,12 @@ export function KonsultaProvider({
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.easyRead = isDyslexiaMode ? "true" : "false";
+    }
+  }, [isDyslexiaMode]);
+
   const setLanguage = useCallback((lang: UiLanguage) => {
     setLanguageState(lang);
     if (typeof window !== "undefined") {
@@ -158,6 +178,24 @@ export function KonsultaProvider({
   const toggleLanguage = useCallback(() => {
     setLanguage(language === "en" ? "fil" : "en");
   }, [language, setLanguage]);
+
+  const toggleDyslexiaMode = useCallback(() => {
+    setIsDyslexiaMode((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(EASY_READ_STORAGE_KEY, String(next));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const openTutorial = useCallback(() => {
+    setTourRequestCount((c) => c + 1);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -310,6 +348,10 @@ export function KonsultaProvider({
       language,
       setLanguage,
       toggleLanguage,
+      isDyslexiaMode,
+      toggleDyslexiaMode,
+      tourRequestCount,
+      openTutorial,
       connectivityMode,
       setConnectivityMode,
       toggleConnectivity,
@@ -337,6 +379,10 @@ export function KonsultaProvider({
       language,
       setLanguage,
       toggleLanguage,
+      isDyslexiaMode,
+      toggleDyslexiaMode,
+      tourRequestCount,
+      openTutorial,
       connectivityMode,
       setConnectivityMode,
       toggleConnectivity,
@@ -375,7 +421,7 @@ function ToastViewport({
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed bottom-20 left-3 right-3 z-50 flex flex-col gap-2 sm:bottom-5 sm:left-auto sm:right-5 sm:max-w-md"
+      className="pointer-events-none fixed top-16 left-3 right-3 z-50 flex flex-col gap-2 sm:top-[4.25rem] sm:left-auto sm:right-5 sm:max-w-md"
     >
       {toasts.map((toast) => {
         const toneClasses =

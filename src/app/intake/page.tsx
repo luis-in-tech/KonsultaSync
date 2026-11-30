@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ClipboardPlus,
   FlaskConical,
+  Info,
   Lock,
   Pill,
   Search,
@@ -27,15 +28,18 @@ import {
 import { UI_COPY } from "@/lib/i18n";
 import {
   type BeneficiaryCategory,
+  type CivilStatus,
   type EncounterPhiPayload,
   type Icd10Entry,
   KONSULTA_LABS,
   KONSULTA_MEDICINES,
   PHILIPPINE_RHU_ICD10,
+  type PatientSex,
   RHU_MEYCAUAYAN_CONFIG,
   TRANCHE_1_AMOUNT_PHP,
   TRANCHE_2_AMOUNT_PHP,
   type VisitType,
+  computeAgeFromBirthdate,
   computeBmi,
   formatPin,
   isValidPin,
@@ -49,6 +53,21 @@ const BENEFICIARY_CATEGORIES: readonly BeneficiaryCategory[] = [
   "Senior Citizen",
   "Indigent",
   "Formal",
+];
+
+const CIVIL_STATUSES: readonly CivilStatus[] = [
+  "Single",
+  "Married",
+  "Widowed",
+  "Separated",
+];
+
+const QUICK_RHU_DIAGNOSES: ReadonlyArray<{ code: string; labelEn: string; labelFil: string }> = [
+  { code: "Z00.0", labelEn: "Routine Check-up (Z00.0)", labelFil: "Check-up (Z00.0)" },
+  { code: "I10", labelEn: "High Blood (I10)", labelFil: "Alta-presyon (I10)" },
+  { code: "E11.9", labelEn: "Diabetes (E11.9)", labelFil: "Diabetes (E11.9)" },
+  { code: "J06.9", labelEn: "Cough / Cold (J06.9)", labelFil: "Ubo / Sipon (J06.9)" },
+  { code: "N39.0", labelEn: "UTI (N39.0)", labelFil: "UTI (N39.0)" },
 ];
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -67,6 +86,7 @@ const WIZARD_STEPS: ReadonlyArray<{
 
 type FieldErrorKey =
   | "patientFullName"
+  | "patientBirthdate"
   | "philhealthPin"
   | "attendingClinician"
   | "systolicBp"
@@ -92,6 +112,7 @@ export default function OfflineIntakeWizardPage() {
 
   const copy = UI_COPY[language];
   const fil = language === "fil";
+  const t = (en: string, tl: string) => (fil ? tl : en);
 
   const todayIsoDate = new Date().toISOString().slice(0, 10);
 
@@ -101,6 +122,11 @@ export default function OfflineIntakeWizardPage() {
   const medsTabId = useId();
 
   const [patientFullName, setPatientFullName] = useState("");
+  const [patientBirthdate, setPatientBirthdate] = useState("");
+  const [patientSex, setPatientSex] = useState<PatientSex>("Female");
+  const [patientCivilStatus, setPatientCivilStatus] =
+    useState<CivilStatus>("Married");
+  const [patientContactNumber, setPatientContactNumber] = useState("");
   const [philhealthPin, setPhilhealthPin] = useState("");
   const [barangay, setBarangay] = useState<string>(
     RHU_MEYCAUAYAN_CONFIG.barangays[0]
@@ -148,6 +174,7 @@ export default function OfflineIntakeWizardPage() {
 
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const nameRef = useRef<HTMLInputElement | null>(null);
+  const birthdateRef = useRef<HTMLInputElement | null>(null);
   const pinRef = useRef<HTMLInputElement | null>(null);
   const clinicianRef = useRef<HTMLInputElement | null>(null);
   const systolicRef = useRef<HTMLInputElement | null>(null);
@@ -168,6 +195,10 @@ export default function OfflineIntakeWizardPage() {
   const currentPhi: EncounterPhiPayload = useMemo(
     () => ({
       patientFullName: patientFullName.trim(),
+      patientBirthdate: patientBirthdate.trim() || undefined,
+      patientSex,
+      patientCivilStatus,
+      patientContactNumber: patientContactNumber.trim() || undefined,
       philhealthPin: philhealthPin.trim(),
       barangay,
       beneficiaryCategory,
@@ -190,6 +221,10 @@ export default function OfflineIntakeWizardPage() {
     }),
     [
       patientFullName,
+      patientBirthdate,
+      patientSex,
+      patientCivilStatus,
+      patientContactNumber,
       philhealthPin,
       barangay,
       beneficiaryCategory,
@@ -215,6 +250,11 @@ export default function OfflineIntakeWizardPage() {
     [currentPhi]
   );
 
+  const computedAge = useMemo(
+    () => computeAgeFromBirthdate(patientBirthdate),
+    [patientBirthdate]
+  );
+
   const bmi = useMemo(
     () => computeBmi(currentPhi.vitals.weightKg, currentPhi.vitals.heightCm),
     [currentPhi.vitals.weightKg, currentPhi.vitals.heightCm]
@@ -229,6 +269,8 @@ export default function OfflineIntakeWizardPage() {
     const map: Partial<Record<FieldErrorKey, string>> = {};
     for (const issue of validation.errors) {
       if (issue.field === "patientFullName") map.patientFullName = issue.message;
+      else if (issue.field === "patientBirthdate")
+        map.patientBirthdate = issue.message;
       else if (issue.field === "philhealthPin") map.philhealthPin = issue.message;
       else if (issue.field === "attendingClinician")
         map.attendingClinician = issue.message;
@@ -248,13 +290,19 @@ export default function OfflineIntakeWizardPage() {
       else if (issue.field === "hasESOA" || issue.field === "hasClaimSignatureForm")
         map.attachments = issue.message;
     }
+    if (!patientBirthdate.trim()) {
+      map.patientBirthdate = fil
+        ? "Kailangan ilagay ang kaarawan ng pasyente."
+        : "Patient birthday is required.";
+    }
     return map;
-  }, [validation.errors]);
+  }, [validation.errors, patientBirthdate, fil]);
 
   const stepCompletion = useMemo(
     () => ({
       1:
         !fieldErrors.patientFullName &&
+        !fieldErrors.patientBirthdate &&
         !fieldErrors.philhealthPin &&
         !fieldErrors.attendingClinician,
       2:
@@ -267,7 +315,7 @@ export default function OfflineIntakeWizardPage() {
         !fieldErrors.primaryDiagnosisCode &&
         !fieldErrors.secondaryDiagnosisCode &&
         !fieldErrors.benefits,
-      4: !fieldErrors.attachments && validation.valid,
+      4: !fieldErrors.attachments && validation.valid && !fieldErrors.patientBirthdate,
     }),
     [fieldErrors, validation.valid]
   );
@@ -318,6 +366,15 @@ export default function OfflineIntakeWizardPage() {
     }
   };
 
+  const handleQuickDiagnosis = (code: string) => {
+    const found = PHILIPPINE_RHU_ICD10.find((item) => item.code === code);
+    if (found) {
+      handleSelectIcd10(found);
+    } else {
+      setPrimaryDiagnosisCode(code);
+    }
+  };
+
   const toggleLab = (labId: string) => {
     setOrderedLabs((prev) =>
       prev.includes(labId) ? prev.filter((id) => id !== labId) : [...prev, labId]
@@ -344,6 +401,7 @@ export default function OfflineIntakeWizardPage() {
     > = {
       1: [
         ["patientFullName", nameRef],
+        ["patientBirthdate", birthdateRef],
         ["philhealthPin", pinRef],
         ["attendingClinician", clinicianRef],
       ],
@@ -374,7 +432,10 @@ export default function OfflineIntakeWizardPage() {
     if (!stepCompletion[currentStep]) {
       focusInvalidInStep(currentStep);
       showToast(
-        "Complete the highlighted required fields in this step before continuing.",
+        t(
+          "Please fill in the highlighted required fields first.",
+          "Pakikumpleto muna ang mga kinakailangang patlang."
+        ),
         "amber"
       );
       return;
@@ -389,6 +450,10 @@ export default function OfflineIntakeWizardPage() {
       Math.floor(100_000_000 + Math.random() * 899_999_999)
     );
     setPatientFullName("Marites Bautista Pangilinan");
+    setPatientBirthdate("1984-08-19");
+    setPatientSex("Female");
+    setPatientCivilStatus("Married");
+    setPatientContactNumber("0917-542-8810");
     setPhilhealthPin(formatPin(makeValidPin("03", randomNine)));
     setBarangay("Camalig");
     setBeneficiaryCategory("4Ps");
@@ -417,7 +482,7 @@ export default function OfflineIntakeWizardPage() {
     e.preventDefault();
     setStepAttempted({ 1: true, 2: true, 3: true, 4: true });
 
-    if (!validation.valid) {
+    if (!validation.valid || Boolean(fieldErrors.patientBirthdate)) {
       if (!stepCompletion[1]) {
         transitionToStep(1);
         window.requestAnimationFrame(() => focusInvalidInStep(1));
@@ -429,7 +494,10 @@ export default function OfflineIntakeWizardPage() {
         window.requestAnimationFrame(() => focusInvalidInStep(3));
       }
       showToast(
-        `Please fix ${validation.errors.length} PhilHealth eClaims 3.0 validation error(s).`,
+        t(
+          "Please fix the highlighted items before saving.",
+          "Pakitama ang mga may error bago mag-save."
+        ),
         "rose"
       );
       return;
@@ -506,6 +574,8 @@ export default function OfflineIntakeWizardPage() {
       }
 
       setPatientFullName("");
+      setPatientBirthdate("");
+      setPatientContactNumber("");
       setPhilhealthPin("");
       setStepAttempted({});
       setTouched({});
@@ -525,12 +595,18 @@ export default function OfflineIntakeWizardPage() {
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title font-semibold tracking-[-0.025em] text-stone-950">
-            {fil ? "Magtala ng pasyente" : "Patient intake"}
+            {t("Patient intake", "Magtala ng pasyente")}
           </h1>
           <p className="mt-1 text-sm text-stone-600">
             {connectivityMode === "OFFLINE"
-              ? "Offline BHS mode — encounters encrypt locally and queue in IndexedDB."
-              : "Online RHU hotspot — validated encounters transmit directly to PECWS 3.0."}
+              ? t(
+                  "Offline BHS mode — saves safely on this device and sends when internet returns.",
+                  "Walang internet mode — ligtas na nakatabi sa device at ipapadala pag may internet."
+                )
+              : t(
+                  "Online RHU hotspot — validated records send straight to PhilHealth.",
+                  "Online mode — direktang ipinapadala ang tamang rekord sa PhilHealth."
+                )}
           </p>
         </div>
 
@@ -540,7 +616,7 @@ export default function OfflineIntakeWizardPage() {
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50"
         >
           <Sparkles className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-          Quick-fill sample
+          {t("Quick-fill sample", "Maglagay ng halimbawa")}
         </button>
       </section>
 
@@ -563,39 +639,45 @@ export default function OfflineIntakeWizardPage() {
       {lastSavedClaim && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 border-l-4 border-l-emerald-600 bg-emerald-50/50 px-4 py-3.5 text-xs text-stone-800"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/70 px-4 py-3.5 text-xs text-stone-800 sm:text-sm"
         >
           <div className="flex items-center gap-2.5">
             <CheckCircle2
-              className="h-4 w-4 shrink-0 text-emerald-600"
+              className="h-5 w-5 shrink-0 text-emerald-700"
               aria-hidden="true"
             />
             <span>
               <strong className="font-semibold text-stone-950">
                 {lastSavedClaim.mode === "OFFLINE"
-                  ? "Saved locally & encrypted (AES-256-GCM). Queued for RHU sync."
-                  : `Claim ${lastSavedClaim.claimNumber} encrypted & synced (${lastSavedClaim.trackingNumber}).`}
+                  ? t(
+                      "Saved locally & encrypted! Ready for next patient or RHU sync.",
+                      "Ligtas na nai-save! Maaari nang magtala ng bagong pasyente o magpadala."
+                    )
+                  : t(
+                      `Claim ${lastSavedClaim.claimNumber} encrypted & sent (${lastSavedClaim.trackingNumber}).`,
+                      `Naipadala na ang rekord ${lastSavedClaim.claimNumber} (${lastSavedClaim.trackingNumber}).`
+                    )}
               </strong>{" "}
-              <span className="font-mono text-stone-500">
+              <span className="font-mono text-xs text-stone-600">
                 ({lastSavedClaim.claimNumber})
               </span>
             </span>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Link
               href="/sync"
-              className="font-semibold text-teal-700 hover:text-teal-800"
+              className="font-semibold text-teal-800 hover:text-teal-900"
             >
-              Sync workbench →
+              {t("Go to Fix & Send →", "Pumunta sa Ipadala →")}
             </Link>
             <Link href="/" className="font-medium text-stone-600 hover:text-stone-950">
-              Home
+              {t("Home", "Tahanan")}
             </Link>
           </div>
         </div>
       )}
 
-      {/* Adaptive Stepper: Compact 4-pill header on Phone -> Full 4-col bar on Tablet/Laptop/PC */}
+      {/* Adaptive Stepper */}
       <nav aria-label="BHS intake progress" className="space-y-3">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200/80">
           <div
@@ -606,7 +688,7 @@ export default function OfflineIntakeWizardPage() {
 
         <div className="space-y-2 sm:hidden">
           <p className="text-xs font-semibold text-stone-700">
-            {fil ? "Hakbang" : "Step"} {currentStep} {fil ? "ng" : "of"} 4 ·{" "}
+            {t("Step", "Hakbang")} {currentStep} {t("of", "ng")} 4 ·{" "}
             <span className="text-teal-800">
               {fil ? activeStepMeta.titleFil : activeStepMeta.title}
             </span>
@@ -677,7 +759,7 @@ export default function OfflineIntakeWizardPage() {
           className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 lg:col-span-8"
         >
           <div className="space-y-6">
-            {/* STEP 1: Patient & CF1 */}
+            {/* STEP 1: Patient Demographics & CF1 */}
             {currentStep === 1 && (
               <div className="space-y-5">
                 <div>
@@ -686,11 +768,17 @@ export default function OfflineIntakeWizardPage() {
                     tabIndex={-1}
                     className="text-lg font-semibold text-stone-950 focus:outline-none"
                   >
-                    {fil ? "Sino ang pasyente?" : "Who is the patient?"}
+                    {t("Who is the patient?", "Sino ang pasyente?")}
                   </h2>
-                  <p className="mt-1 text-xs text-stone-500 sm:text-sm">
-                    Member demographics and 12-digit PhilHealth PIN for CF1.
-                  </p>
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-teal-100 border-l-4 border-l-teal-700 bg-teal-50/40 p-3 text-xs text-stone-700 sm:text-sm">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>
+                      {t(
+                        "Enter the patient's full name, birthday, sex, and 12-digit PhilHealth ID from their valid ID or PhilHealth card.",
+                        "Ilagay ang buong pangalan, kaarawan, kasarian, at 12-digit PhilHealth number ng pasyente."
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -699,7 +787,7 @@ export default function OfflineIntakeWizardPage() {
                       htmlFor="patient-full-name"
                       className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
                     >
-                      Patient full name{" "}
+                      {t("Patient full name", "Buong pangalan")}{" "}
                       <span aria-hidden="true" className="text-rose-600">
                         *
                       </span>
@@ -733,6 +821,132 @@ export default function OfflineIntakeWizardPage() {
                         {showErrorFor("patientFullName", 1)}
                       </p>
                     )}
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="patient-birthdate"
+                        className="block text-xs font-medium text-stone-700 sm:text-sm"
+                      >
+                        {t("Birthday (Date of Birth)", "Karawan (Birthday)")}{" "}
+                        <span aria-hidden="true" className="text-rose-600">
+                          *
+                        </span>
+                      </label>
+                      {computedAge !== null && (
+                        <span className="tabular-nums rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                          {t(`Age: ${computedAge} yrs`, `Edad: ${computedAge}`)}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      ref={birthdateRef}
+                      id="patient-birthdate"
+                      name="patientBirthdate"
+                      type="date"
+                      autoComplete="bday"
+                      required
+                      min="1900-01-01"
+                      max={todayIsoDate}
+                      value={patientBirthdate}
+                      onChange={(e) => setPatientBirthdate(e.target.value)}
+                      onBlur={() => markTouched("patientBirthdate")}
+                      aria-invalid={
+                        showErrorFor("patientBirthdate", 1) ? "true" : undefined
+                      }
+                      className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
+                    />
+                    {showErrorFor("patientBirthdate", 1) && (
+                      <p
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-rose-700"
+                      >
+                        {showErrorFor("patientBirthdate", 1)}
+                      </p>
+                    )}
+                  </div>
+
+                  <fieldset>
+                    <legend className="mb-1.5 text-xs font-medium text-stone-700 sm:text-sm">
+                      {t("Sex", "Kasarian")}{" "}
+                      <span aria-hidden="true" className="text-rose-600">
+                        *
+                      </span>
+                    </legend>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-stone-100 p-1">
+                      {(["Female", "Male"] as const).map((sexOption) => {
+                        const selected = patientSex === sexOption;
+                        const label =
+                          sexOption === "Female"
+                            ? t("Female", "Babae")
+                            : t("Male", "Lalaki");
+                        return (
+                          <label
+                            key={sexOption}
+                            className={`flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                              selected
+                                ? "bg-white text-stone-950 shadow-2xs ring-1 ring-stone-950/8"
+                                : "text-stone-600 hover:text-stone-950"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="patientSex"
+                              value={sexOption}
+                              checked={selected}
+                              onChange={() => setPatientSex(sexOption)}
+                              className="visually-hidden"
+                            />
+                            <span>{label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="civil-status"
+                        className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
+                      >
+                        {t("Civil status", "Katayuan sa sibil")}
+                      </label>
+                      <select
+                        id="civil-status"
+                        value={patientCivilStatus}
+                        onChange={(e) =>
+                          setPatientCivilStatus(e.target.value as CivilStatus)
+                        }
+                        className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
+                      >
+                        {CIVIL_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="contact-number"
+                        className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
+                      >
+                        {t("Mobile no.", "Cellphone")}
+                      </label>
+                      <input
+                        id="contact-number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={patientContactNumber}
+                        onChange={(e) => setPatientContactNumber(e.target.value)}
+                        placeholder="0917-xxx-xxxx"
+                        className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -820,12 +1034,12 @@ export default function OfflineIntakeWizardPage() {
                     </select>
                   </div>
 
-                  <div>
+                  <div className="sm:col-span-2">
                     <label
                       htmlFor="attending-clinician"
                       className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
                     >
-                      Attending clinician{" "}
+                      {t("Attending clinician / BHW", "Gumawa ng check-up")}{" "}
                       <span aria-hidden="true" className="text-rose-600">
                         *
                       </span>
@@ -857,7 +1071,7 @@ export default function OfflineIntakeWizardPage() {
 
                 <fieldset>
                   <legend className="mb-2 text-xs font-medium text-stone-700 sm:text-sm">
-                    Beneficiary category
+                    {t("PhilHealth member category", "Kategorya ng miyembro")}
                   </legend>
                   <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-stone-100 p-1.5 sm:grid-cols-4">
                     {BENEFICIARY_CATEGORIES.map((category) => {
@@ -900,16 +1114,22 @@ export default function OfflineIntakeWizardPage() {
                     tabIndex={-1}
                     className="text-lg font-semibold text-stone-950 focus:outline-none"
                   >
-                    {fil ? "Resulta ng check-up" : "Check-up results"}
+                    {t("Check-up results", "Resulta ng check-up")}
                   </h2>
-                  <p className="mt-1 text-xs text-stone-500 sm:text-sm">
-                    Select FPE or Follow-Up and capture required vitals.
-                  </p>
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-teal-100 border-l-4 border-l-teal-700 bg-teal-50/40 p-3 text-xs text-stone-700 sm:text-sm">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>
+                      {t(
+                        "Normal adult guide: BP around 120/80 mmHg · Blood Sugar (FBS) 70–99 mg/dL. BMI calculates automatically from weight and height.",
+                        "Normal na gabay: BP ~120/80 · Asukal (FBS) 70–99 mg/dL. Awtomatikong makikita ang BMI paglagay ng timbang at taas."
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 <fieldset>
                   <legend className="mb-2 text-xs font-medium text-stone-700 sm:text-sm">
-                    Visit classification
+                    {t("Visit type", "Uri ng pagbisita")}
                   </legend>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label
@@ -971,7 +1191,7 @@ export default function OfflineIntakeWizardPage() {
                         htmlFor="encounter-date"
                         className="mb-1 block text-xs font-medium text-stone-700"
                       >
-                        Encounter date
+                        {t("Visit date", "Petsa ng check-up")}
                       </label>
                       <input
                         id="encounter-date"
@@ -988,7 +1208,7 @@ export default function OfflineIntakeWizardPage() {
 
                 <fieldset className="border-t border-stone-200 pt-5">
                   <legend className="mb-3 text-xs font-medium text-stone-700 sm:text-sm">
-                    Clinical vitals
+                    {t("Clinical vitals", "Mga sukat ng pasyente")}
                   </legend>
                   <div className="grid gap-4 sm:grid-cols-2 pc:grid-cols-3">
                     <div>
@@ -1158,12 +1378,43 @@ export default function OfflineIntakeWizardPage() {
                     tabIndex={-1}
                     className="text-lg font-semibold text-stone-950 focus:outline-none"
                   >
-                    {fil ? "Sakit at libreng gamot" : "Illness & free medicine"}
+                    {t("Illness & free medicine", "Sakit at libreng gamot")}
                   </h2>
-                  <p className="mt-1 text-xs text-stone-500 sm:text-sm">
-                    Select from 25 Philippine RHU codes (dagger-asterisk pairs
-                    auto-split into PDx and SDx).
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-teal-100 border-l-4 border-l-teal-700 bg-teal-50/40 p-3 text-xs text-stone-700 sm:text-sm">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>
+                      {t(
+                        "Tap one of the common RHU buttons below or search the illness list, then check ordered labs and free medicines.",
+                        "Pumili ng karaniwang sakit sa ibaba o mag-search, saka lagyan ng tsek ang lab tests at libreng gamot."
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 1-Tap Common RHU Diagnosis Quick Pills */}
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-stone-600">
+                    {t("Quick pick common findings:", "Mabilisang pagpili ng sakit:")}
                   </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_RHU_DIAGNOSES.map((item) => {
+                      const active = primaryDiagnosisCode === item.code;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          onClick={() => handleQuickDiagnosis(item.code)}
+                          className={`min-h-10 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                            active
+                              ? "border-teal-700 bg-teal-700 text-white"
+                              : "border-stone-200 bg-stone-50 text-stone-800 hover:bg-stone-100"
+                          }`}
+                        >
+                          {fil ? item.labelFil : item.labelEn}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -1433,11 +1684,17 @@ export default function OfflineIntakeWizardPage() {
                     tabIndex={-1}
                     className="text-lg font-semibold text-stone-950 focus:outline-none"
                   >
-                    {fil ? "Suriin at i-save" : "Check and save"}
+                    {t("Check and save", "Suriin at i-save")}
                   </h2>
-                  <p className="mt-1 text-xs text-stone-500 sm:text-sm">
-                    Verify documentary completeness and save to local outbox.
-                  </p>
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-teal-100 border-l-4 border-l-teal-700 bg-teal-50/40 p-3 text-xs text-stone-700 sm:text-sm">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>
+                      {t(
+                        "Double-check the patient summary and confirm both signed forms before saving.",
+                        "Suriin ang buod ng pasyente at lagyan ng tsek ang eSOA at CSF bago i-save."
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid gap-4 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-stone-50/60 p-4 text-xs sm:grid-cols-2 sm:divide-y-0">
@@ -1447,7 +1704,13 @@ export default function OfflineIntakeWizardPage() {
                       {patientFullName || "—"}
                     </p>
                     <p className="text-stone-600">
+                      {patientBirthdate || "—"}{" "}
+                      {computedAge !== null ? `(${computedAge} yrs)` : ""} ·{" "}
+                      {patientSex} · {patientCivilStatus}
+                    </p>
+                    <p className="text-stone-600">
                       {beneficiaryCategory} · Brgy. {barangay}
+                      {patientContactNumber ? ` · ${patientContactNumber}` : ""}
                     </p>
                   </div>
                   <div className="space-y-1 pt-3 sm:pt-0">
@@ -1515,16 +1778,21 @@ export default function OfflineIntakeWizardPage() {
                   )}
                 </fieldset>
 
-                {!validation.valid && (
+                {(!validation.valid || Boolean(fieldErrors.patientBirthdate)) && (
                   <div
                     role="alert"
                     className="rounded-xl border border-stone-200 border-l-4 border-l-rose-600 bg-rose-50/40 p-3.5 text-xs text-stone-800"
                   >
                     <p className="flex items-center gap-1.5 font-semibold text-rose-900">
                       <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                      {validation.errors.length} validation item(s) remaining
+                      {validation.errors.length + (fieldErrors.patientBirthdate && !validation.errors.some((e) => e.field === "patientBirthdate") ? 1 : 0)}{" "}
+                      validation item(s) remaining
                     </p>
                     <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-stone-700">
+                      {fieldErrors.patientBirthdate &&
+                        !validation.errors.some(
+                          (e) => e.field === "patientBirthdate"
+                        ) && <li>{fieldErrors.patientBirthdate}</li>}
                       {validation.errors.map((err) => (
                         <li key={err.code}>{err.message}</li>
                       ))}
@@ -1546,7 +1814,7 @@ export default function OfflineIntakeWizardPage() {
                     className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    Back
+                    {t("Back", "Bumalik")}
                   </button>
                 )}
               </div>
@@ -1558,7 +1826,7 @@ export default function OfflineIntakeWizardPage() {
                     onClick={handleNextStep}
                     className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800"
                   >
-                    Continue
+                    {t("Continue", "Magpatuloy")}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : (
@@ -1571,12 +1839,8 @@ export default function OfflineIntakeWizardPage() {
                     {isSaving
                       ? "Encrypting..."
                       : connectivityMode === "OFFLINE"
-                        ? fil
-                          ? "I-save ang rekord"
-                          : "Save record"
-                        : fil
-                          ? "I-save at ipadala ngayon"
-                          : "Save and send now"}
+                        ? t("Save record", "I-save ang rekord")
+                        : t("Save and send now", "I-save at ipadala ngayon")}
                   </button>
                 )}
               </div>
@@ -1584,7 +1848,7 @@ export default function OfflineIntakeWizardPage() {
           </div>
         </form>
 
-        {/* Live Claim Readiness: Card below on Phone/Tablet -> Sticky Hairline Rail on Laptop/PC */}
+        {/* Live Claim Readiness Rail */}
         <aside
           aria-label="Live claim readiness summary"
           className="rounded-2xl border border-stone-200 bg-white p-5 lg:col-span-4 lg:rounded-none lg:border-0 lg:border-l lg:border-stone-200 lg:bg-transparent lg:p-0 lg:pl-7 pc:pl-8"
@@ -1619,11 +1883,19 @@ export default function OfflineIntakeWizardPage() {
 
             <div className="space-y-2.5 border-t border-stone-200 pt-4 text-xs sm:border-t-0 sm:border-l sm:pl-5 sm:pt-0 lg:border-t lg:border-l-0 lg:pl-0 lg:pt-5">
               <p className="font-semibold text-stone-900">
-                {fil ? "Tseklist" : "Checklist"}
+                {t("Checklist", "Tseklist")}
               </p>
               <ChecklistRow
                 ok={Boolean(patientFullName.trim().length >= 2)}
                 label="Patient full name (CF1)"
+              />
+              <ChecklistRow
+                ok={!fieldErrors.patientBirthdate}
+                label={
+                  computedAge !== null
+                    ? `Birthday & sex (${computedAge}y, ${patientSex})`
+                    : "Patient birthday & sex"
+                }
               />
               <ChecklistRow
                 ok={pinStatus.valid}

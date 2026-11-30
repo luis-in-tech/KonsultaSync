@@ -29,7 +29,67 @@
   --text-3xl--line-height: 1.15;
 
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-lexend: var(--font-lexend), Verdana, Arial, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Dyslexia & Easy-Read Accessibility Mode (WCAG 1.4.12 spacing + low-glare warm tint + larger icons) */
+html[data-easy-read="true"] {
+  --font-sans: var(--font-lexend), Verdana, Arial, sans-serif;
+  font-size: 103%;
+}
+
+@media (min-width: 640px) {
+  html[data-easy-read="true"] {
+    font-size: 106.25%;
+  }
+}
+
+html[data-easy-read="true"] body {
+  background-color: #f7f1e3;
+  font-family: var(--font-lexend), Verdana, Arial, sans-serif;
+  letter-spacing: 0.035em;
+  word-spacing: 0.12em;
+  line-height: 1.7;
+  font-style: normal;
+}
+
+html[data-easy-read="true"] .action-icon {
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+}
+
+html[data-easy-read="true"] nav svg {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+
+/* Contextual Tutorial Bubble (popover="manual" non-modal tour card) */
+.tour-popover {
+  position: fixed;
+  inset: auto 0.75rem calc(4.75rem + env(safe-area-inset-bottom, 0px)) auto;
+  margin: 0;
+  inline-size: min(22.5rem, calc(100dvw - 1.5rem));
+  max-inline-size: calc(100dvw - 1.5rem);
+  border: 1px solid #99f6e4;
+  border-radius: 1.25rem;
+  padding: 1rem 1.125rem;
+  background: #ffffff;
+  color: #1c1917;
+  box-shadow:
+    0 20px 40px -12px rgb(15 118 110 / 0.22),
+    0 0 0 1px rgb(15 118 110 / 0.08);
+  z-index: 45;
+}
+
+@media (min-width: 640px) {
+  .tour-popover {
+    inset: auto 1.25rem 1.25rem auto;
+  }
+}
+
+.tour-popover:not(:popover-open) {
+  display: none;
 }
 
 @layer base {

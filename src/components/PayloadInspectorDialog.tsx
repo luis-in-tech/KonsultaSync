@@ -18,6 +18,7 @@ import {
   type EncounterPhiPayload,
   KONSULTA_LABS,
   KONSULTA_MEDICINES,
+  computeAgeFromBirthdate,
   computeBmi,
   formatPin,
   lookupIcd10Description,
@@ -338,10 +339,28 @@ export function PayloadInspectorDialog({
                         <dd className="font-semibold text-stone-950">
                           {decryptedPhi.patientFullName}
                         </dd>
+                        {(decryptedPhi.patientBirthdate || decryptedPhi.patientSex) && (
+                          <dd className="text-xs text-stone-600">
+                            DOB: {decryptedPhi.patientBirthdate ?? "—"}{" "}
+                            {(() => {
+                              const age = computeAgeFromBirthdate(
+                                decryptedPhi.patientBirthdate
+                              );
+                              return age !== null ? `(${age} yrs)` : "";
+                            })()}{" "}
+                            · {decryptedPhi.patientSex ?? "—"}
+                            {decryptedPhi.patientCivilStatus
+                              ? ` · ${decryptedPhi.patientCivilStatus}`
+                              : ""}
+                          </dd>
+                        )}
                         <dd className="font-mono text-xs text-stone-600">
                           {formatPin(decryptedPhi.philhealthPin)} ·{" "}
                           {decryptedPhi.beneficiaryCategory} · Brgy.{" "}
                           {decryptedPhi.barangay}
+                          {decryptedPhi.patientContactNumber
+                            ? ` · ${decryptedPhi.patientContactNumber}`
+                            : ""}
                         </dd>
                         <dd className="text-xs text-stone-500">
                           {decryptedPhi.attendingClinician}

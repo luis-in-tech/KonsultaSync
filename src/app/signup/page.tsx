@@ -46,6 +46,7 @@ export default function SignupPage() {
     RHU_MEYCAUAYAN_CONFIG.barangays[0]
   );
   const [philhealthPin, setPhilhealthPin] = useState("");
+  const [birthdate, setBirthdate] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -273,25 +274,42 @@ export default function SignupPage() {
                 </div>
 
                 {role === "PATIENT" && (
-                  <div>
-                    <label htmlFor="signup-pin" className={labelClass}>
-                      {t(
-                        "PhilHealth number (if you have one)",
-                        "PhilHealth number (kung mayroon)"
-                      )}
-                    </label>
-                    <input
-                      id="signup-pin"
-                      type="text"
-                      inputMode="numeric"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={philhealthPin}
-                      onChange={(e) => setPhilhealthPin(e.target.value)}
-                      placeholder="12 digits"
-                      className={`${inputClass} font-mono`}
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="signup-pin" className={labelClass}>
+                        {t(
+                          "PhilHealth number (if you have one)",
+                          "PhilHealth number (kung mayroon)"
+                        )}
+                      </label>
+                      <input
+                        id="signup-pin"
+                        type="text"
+                        inputMode="numeric"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={philhealthPin}
+                        onChange={(e) => setPhilhealthPin(e.target.value)}
+                        placeholder="12 digits"
+                        className={`${inputClass} font-mono`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="signup-bday" className={labelClass}>
+                        {t("Birthday (optional)", "Kaarawan (opsyonal)")}
+                      </label>
+                      <input
+                        id="signup-bday"
+                        type="date"
+                        autoComplete="bday"
+                        min="1900-01-01"
+                        max={new Date().toISOString().slice(0, 10)}
+                        value={birthdate}
+                        onChange={(e) => setBirthdate(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
                   </div>
                 )}
 

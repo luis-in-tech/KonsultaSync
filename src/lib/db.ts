@@ -481,6 +481,10 @@ export async function seedRhuMeycauayanDemo(
       syncedAt: daysAgoIso(17),
       phi: {
         patientFullName: "Maria Clara Santos",
+        patientBirthdate: "1978-05-14",
+        patientSex: "Female",
+        patientCivilStatus: "Married",
+        patientContactNumber: "0917-412-8821",
         philhealthPin: makeValidPin("03", "194827561"),
         barangay: "Malhacan",
         beneficiaryCategory: "4Ps",
@@ -510,6 +514,10 @@ export async function seedRhuMeycauayanDemo(
       syncedAt: daysAgoIso(11),
       phi: {
         patientFullName: "Josefa Villanueva Cruz",
+        patientBirthdate: "1959-11-03",
+        patientSex: "Female",
+        patientCivilStatus: "Widowed",
+        patientContactNumber: "0918-304-5519",
         philhealthPin: makeValidPin("03", "285719044"),
         barangay: "Calvario",
         beneficiaryCategory: "Senior Citizen",
@@ -539,6 +547,10 @@ export async function seedRhuMeycauayanDemo(
       syncedAt: daysAgoIso(6),
       phi: {
         patientFullName: "Roberto Navarro Dela Cruz",
+        patientBirthdate: "1986-02-22",
+        patientSex: "Male",
+        patientCivilStatus: "Single",
+        patientContactNumber: "0926-771-2043",
         philhealthPin: makeValidPin("03", "390481127"),
         barangay: "Saluysoy",
         beneficiaryCategory: "Indigent",
@@ -566,6 +578,10 @@ export async function seedRhuMeycauayanDemo(
       status: "OFFLINE_QUEUED",
       phi: {
         patientFullName: "Elena Bautista Mendoza",
+        patientBirthdate: "1972-09-08",
+        patientSex: "Female",
+        patientCivilStatus: "Married",
+        patientContactNumber: "0917-893-1140",
         philhealthPin: makeValidPin("03", "451902384"),
         barangay: "Bancal",
         beneficiaryCategory: "Formal",
@@ -593,6 +609,10 @@ export async function seedRhuMeycauayanDemo(
       status: "OFFLINE_QUEUED",
       phi: {
         patientFullName: "Teresita Magbanua Soriano",
+        patientBirthdate: "1961-04-27",
+        patientSex: "Female",
+        patientCivilStatus: "Married",
+        patientContactNumber: "0919-615-3902",
         philhealthPin: makeValidPin("03", "512094831"),
         barangay: "Pandayan",
         beneficiaryCategory: "Senior Citizen",
@@ -620,6 +640,10 @@ export async function seedRhuMeycauayanDemo(
       status: "VALIDATION_ERROR",
       phi: {
         patientFullName: "Danilo P. Reyes",
+        patientBirthdate: "1968-12-11",
+        patientSex: "Male",
+        patientCivilStatus: "Married",
+        patientContactNumber: "0920-482-7731",
         philhealthPin: "03-41892014-7", // Intentional 11-digit defect for live fixing
         barangay: "Banga",
         beneficiaryCategory: "Indigent",
