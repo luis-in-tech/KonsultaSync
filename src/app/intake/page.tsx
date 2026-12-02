@@ -492,6 +492,10 @@ export default function OfflineIntakeWizardPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (currentStep < 4) {
+      handleNextStep();
+      return;
+    }
     setStepAttempted({ 1: true, 2: true, 3: true, 4: true });
 
     if (!validation.valid || Boolean(fieldErrors.patientBirthdate)) {
@@ -1825,8 +1829,12 @@ export default function OfflineIntakeWizardPage() {
               <div>
                 {currentStep < 4 ? (
                   <button
+                    key="wizard-continue-btn"
                     type="button"
-                    onClick={handleNextStep}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNextStep();
+                    }}
                     className="inline-flex min-h-12 items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800"
                   >
                     {t("Continue", "Magpatuloy")}
@@ -1834,6 +1842,7 @@ export default function OfflineIntakeWizardPage() {
                   </button>
                 ) : (
                   <button
+                    key="wizard-submit-btn"
                     type="submit"
                     disabled={isSaving}
                     className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
