@@ -280,7 +280,10 @@ export interface EncounterPhiPayload {
   patientCivilStatus?: CivilStatus;
   patientContactNumber?: string;
   philhealthPin: string;
+  region?: string;
+  city?: string;
   barangay: string;
+  streetAddress?: string;
   beneficiaryCategory: BeneficiaryCategory;
   visitType: VisitType;
   encounterDate: string;
@@ -956,7 +959,10 @@ export function buildEClaimsXml(params: {
           "@_pClaimNumber": claimNumber,
           "@_pTranche": tranche,
           "@_pEncounterDate": phi.encounterDate.slice(0, 10),
+          "@_pRegion": phi.region ?? RHU_MEYCAUAYAN_CONFIG.region,
+          "@_pCity": phi.city ?? `City of Meycauayan, ${RHU_MEYCAUAYAN_CONFIG.province}`,
           "@_pBarangay": phi.barangay,
+          "@_pStreetAddress": phi.streetAddress ?? "",
           CF1: {
             "@_pMemberPIN": normalizedPin,
             "@_pPatientName": phi.patientFullName,
@@ -964,6 +970,10 @@ export function buildEClaimsXml(params: {
             "@_pPatientSex": phi.patientSex ?? "",
             "@_pCivilStatus": phi.patientCivilStatus ?? "",
             "@_pContactNo": phi.patientContactNumber ?? "",
+            "@_pStreetAddress": phi.streetAddress ?? "",
+            "@_pBarangay": phi.barangay,
+            "@_pCity": phi.city ?? `City of Meycauayan, ${RHU_MEYCAUAYAN_CONFIG.province}`,
+            "@_pRegion": phi.region ?? RHU_MEYCAUAYAN_CONFIG.region,
             "@_pMemberCategory": phi.beneficiaryCategory,
             "@_pHasCSF": phi.hasClaimSignatureForm ? "Y" : "N",
           },

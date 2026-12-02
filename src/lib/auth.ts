@@ -71,15 +71,15 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     label: "MHO / LGU Admin",
     labelFil: "Pinuno ng RHU / MHO",
     shortDesc: "Full revenue dashboard, claims sync, encryption vault & audit logs",
-    shortDescFil: "Buong dashboard ng RHU, claims sync, vault, at audit logs",
+    shortDescFil: "Buong ulat ng RHU, pagpapadala ng claims, encryption vault, at tala ng seguridad",
     homeRoute: "/",
   },
   ENCODER: {
     role: "ENCODER",
     label: "RHU Claims Encoder",
-    labelFil: "Tagaproseso ng Claims (RHU)",
+    labelFil: "RHU Claims Encoder",
     shortDesc: "Fix claim defects, verify eClaims 3.0 XML & transmit batches",
-    shortDescFil: "Mag-ayos ng mga mali sa claim at magpadala sa PhilHealth",
+    shortDescFil: "Mag-ayos ng kulang o maling detalye sa claim at magpadala sa PhilHealth",
     homeRoute: "/",
   },
   BHW: {
@@ -87,7 +87,7 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     label: "Barangay Health Worker",
     labelFil: "Barangay Health Worker / Nars",
     shortDesc: "Offline-first patient check-up intake at the Barangay Health Station",
-    shortDescFil: "Mag-encode ng bagong pasyente sa Barangay kahit walang internet",
+    shortDescFil: "Magtala ng bagong check-up ng pasyente sa barangay kahit walang internet",
     homeRoute: "/",
   },
   PATIENT: {
@@ -95,7 +95,7 @@ export const ROLE_META: Record<UserRole, RoleMetadata> = {
     label: "Rural Citizen / Patient",
     labelFil: "Mamamayan / Pasyente",
     shortDesc: "Simple view of your free Konsulta check-ups, labs & medicines",
-    shortDescFil: "Simpleng listahan ng iyong libreng check-up, lab test, at gamot",
+    shortDescFil: "Tingnan ang inyong libreng check-up, laboratoryo, at mga gamot sa Konsulta",
     homeRoute: "/portal",
   },
 };
@@ -121,7 +121,10 @@ export interface AuthSession {
   fullName: string;
   email: string;
   role: UserRole;
+  region?: string;
+  city?: string;
   barangay: string;
+  streetAddress?: string;
   philhealthPin?: string;
   authMode: "supabase" | "local-offline";
   accessToken?: string;
@@ -424,7 +427,10 @@ export interface RegisterAccountInput {
   email: string;
   password: string;
   role: UserRole;
+  region?: string;
+  city?: string;
   barangay: string;
+  streetAddress?: string;
   philhealthPin?: string;
 }
 
@@ -484,7 +490,10 @@ export async function registerAccount(
           data: {
             full_name: fullName,
             role: input.role,
+            region: input.region,
+            city: input.city,
             barangay: input.barangay,
+            street_address: input.streetAddress,
             philhealth_pin: normalizedPin,
           },
         },
@@ -519,7 +528,10 @@ export async function registerAccount(
     fullName,
     email,
     role: input.role,
+    region: input.region,
+    city: input.city,
     barangay: input.barangay,
+    streetAddress: input.streetAddress,
     philhealthPin: normalizedPin || undefined,
     passwordSalt: salt,
     passwordHash: hash,
@@ -531,7 +543,10 @@ export async function registerAccount(
     fullName,
     email,
     role: input.role,
+    region: input.region,
+    city: input.city,
     barangay: input.barangay,
+    streetAddress: input.streetAddress,
     philhealthPin: normalizedPin || undefined,
     authMode,
     accessToken,
@@ -565,7 +580,10 @@ export async function signInWithCredentials(
         const meta = data.user.user_metadata as {
           full_name?: string;
           role?: string;
+          region?: string;
+          city?: string;
           barangay?: string;
+          street_address?: string;
           philhealth_pin?: string;
         };
         const role: UserRole = isValidUserRole(meta.role)
@@ -588,7 +606,10 @@ export async function signInWithCredentials(
           fullName: meta.full_name ?? email,
           email,
           role,
+          region: meta.region,
+          city: meta.city,
           barangay: meta.barangay ?? "Malhacan",
+          streetAddress: meta.street_address,
           philhealthPin: meta.philhealth_pin,
           authMode: "supabase",
           accessToken: data.session?.access_token,
@@ -628,7 +649,10 @@ export async function signInWithCredentials(
     fullName: localUser.fullName,
     email: localUser.email,
     role: localUser.role,
+    region: localUser.region,
+    city: localUser.city,
     barangay: localUser.barangay,
+    streetAddress: localUser.streetAddress,
     philhealthPin: localUser.philhealthPin,
     authMode: "local-offline",
     signedInAt: new Date().toISOString(),

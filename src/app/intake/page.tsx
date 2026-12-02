@@ -18,6 +18,7 @@ import {
   Sparkles,
   Split,
 } from "lucide-react";
+import { PhilippineLocationFields } from "@/components/PhilippineLocationFields";
 import { useKonsulta } from "@/context/KonsultaContext";
 import { buildAuthorizedHeaders } from "@/lib/auth";
 import { DEMO_VAULT_PASSPHRASE } from "@/lib/crypto";
@@ -27,6 +28,10 @@ import {
 } from "@/lib/db";
 import { UI_COPY } from "@/lib/i18n";
 import {
+  DEFAULT_PH_ADDRESS,
+  type PhilippineAddressValue,
+} from "@/lib/ph-locations";
+import {
   type BeneficiaryCategory,
   type CivilStatus,
   type EncounterPhiPayload,
@@ -35,7 +40,6 @@ import {
   KONSULTA_MEDICINES,
   PHILIPPINE_RHU_ICD10,
   type PatientSex,
-  RHU_MEYCAUAYAN_CONFIG,
   TRANCHE_1_AMOUNT_PHP,
   TRANCHE_2_AMOUNT_PHP,
   type VisitType,
@@ -78,10 +82,10 @@ const WIZARD_STEPS: ReadonlyArray<{
   title: string;
   titleFil: string;
 }> = [
-  { step: 1, title: "Who is the patient?", titleFil: "Sino ang pasyente?" },
+  { step: 1, title: "Who is the patient?", titleFil: "Impormasyon ng pasyente" },
   { step: 2, title: "Check-up results", titleFil: "Resulta ng check-up" },
   { step: 3, title: "Illness & medicine", titleFil: "Sakit at gamot" },
-  { step: 4, title: "Finish & save", titleFil: "Tapusin at i-save" },
+  { step: 4, title: "Finish & save", titleFil: "Suriin at i-save" },
 ];
 
 type FieldErrorKey =
@@ -128,8 +132,8 @@ export default function OfflineIntakeWizardPage() {
     useState<CivilStatus>("Married");
   const [patientContactNumber, setPatientContactNumber] = useState("");
   const [philhealthPin, setPhilhealthPin] = useState("");
-  const [barangay, setBarangay] = useState<string>(
-    RHU_MEYCAUAYAN_CONFIG.barangays[0]
+  const [address, setAddress] = useState<PhilippineAddressValue>(
+    DEFAULT_PH_ADDRESS
   );
   const [beneficiaryCategory, setBeneficiaryCategory] =
     useState<BeneficiaryCategory>("Indigent");
@@ -200,7 +204,10 @@ export default function OfflineIntakeWizardPage() {
       patientCivilStatus,
       patientContactNumber: patientContactNumber.trim() || undefined,
       philhealthPin: philhealthPin.trim(),
-      barangay,
+      region: address.region,
+      city: address.city,
+      barangay: address.barangay,
+      streetAddress: address.streetAddress,
       beneficiaryCategory,
       visitType,
       encounterDate: new Date(`${encounterDate}T09:00:00`).toISOString(),
@@ -226,7 +233,7 @@ export default function OfflineIntakeWizardPage() {
       patientCivilStatus,
       patientContactNumber,
       philhealthPin,
-      barangay,
+      address,
       beneficiaryCategory,
       visitType,
       encounterDate,
@@ -434,7 +441,7 @@ export default function OfflineIntakeWizardPage() {
       showToast(
         t(
           "Please fill in the highlighted required fields first.",
-          "Pakikumpleto muna ang mga kinakailangang patlang."
+          "Pakikumpleto po muna ang mga kinakailangang detalye."
         ),
         "amber"
       );
@@ -455,7 +462,12 @@ export default function OfflineIntakeWizardPage() {
     setPatientCivilStatus("Married");
     setPatientContactNumber("0917-542-8810");
     setPhilhealthPin(formatPin(makeValidPin("03", randomNine)));
-    setBarangay("Camalig");
+    setAddress({
+      region: "Region III (Central Luzon)",
+      city: "City of Meycauayan, Bulacan",
+      barangay: "Camalig",
+      streetAddress: "Camalig Road",
+    });
     setBeneficiaryCategory("4Ps");
     setVisitType("FPE");
     setSystolicStr("136");
@@ -473,7 +485,7 @@ export default function OfflineIntakeWizardPage() {
     setStepAttempted({});
     setTouched({});
     showToast(
-      "Sample BHS patient loaded — review steps or continue to Step 4.",
+      "Sample BHS patient loaded, review steps or continue to Step 4.",
       "teal"
     );
   };
@@ -496,7 +508,7 @@ export default function OfflineIntakeWizardPage() {
       showToast(
         t(
           "Please fix the highlighted items before saving.",
-          "Pakitama ang mga may error bago mag-save."
+          "Pakitama po muna ang mga detalyeng may kulang o mali bago i-save."
         ),
         "rose"
       );
@@ -559,7 +571,7 @@ export default function OfflineIntakeWizardPage() {
           trackingNumber,
         });
         showToast(
-          `Encrypted (AES-256-GCM) & transmitted ${saved.claimNumber} — ACK ${trackingNumber}`,
+          `Encrypted (AES-256-GCM) & transmitted ${saved.claimNumber}, ACK ${trackingNumber}`,
           "emerald"
         );
       } else {
@@ -600,12 +612,12 @@ export default function OfflineIntakeWizardPage() {
           <p className="mt-1 text-sm text-stone-600">
             {connectivityMode === "OFFLINE"
               ? t(
-                  "Offline BHS mode — saves safely on this device and sends when internet returns.",
-                  "Walang internet mode — ligtas na nakatabi sa device at ipapadala pag may internet."
+                  "Offline BHS mode, saves safely on this device and sends when internet returns.",
+                  "Offline mode, ligtas pong naka-save sa device at maipapadala kapag may internet na."
                 )
               : t(
-                  "Online RHU hotspot — validated records send straight to PhilHealth.",
-                  "Online mode — direktang ipinapadala ang tamang rekord sa PhilHealth."
+                  "Online RHU hotspot, validated records send straight to PhilHealth.",
+                  "Online mode, direktang ipinapadala ang tamang rekord sa PhilHealth."
                 )}
           </p>
         </div>
@@ -624,7 +636,7 @@ export default function OfflineIntakeWizardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 border-l-4 border-l-amber-500 bg-white px-4 py-3 text-xs text-stone-700">
           <span className="flex items-center gap-2">
             <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-            MHO Vault locked — intakes encrypt under facility key until unlocked.
+            MHO Vault locked, intakes encrypt under facility key until unlocked.
           </span>
           <button
             type="button"
@@ -668,10 +680,10 @@ export default function OfflineIntakeWizardPage() {
               href="/sync"
               className="font-semibold text-teal-800 hover:text-teal-900"
             >
-              {t("Go to Fix & Send →", "Pumunta sa Ipadala →")}
+              {t("Go to Fix & Send →", "Pumunta sa Ayusin at Ipadala →")}
             </Link>
             <Link href="/" className="font-medium text-stone-600 hover:text-stone-950">
-              {t("Home", "Tahanan")}
+              {t("Home", "Pangunahing Pahina")}
             </Link>
           </div>
         </div>
@@ -768,14 +780,14 @@ export default function OfflineIntakeWizardPage() {
                     tabIndex={-1}
                     className="text-lg font-semibold text-stone-950 focus:outline-none"
                   >
-                    {t("Who is the patient?", "Sino ang pasyente?")}
+                    {t("Who is the patient?", "Impormasyon ng pasyente")}
                   </h2>
                   <div className="mt-2 flex items-start gap-2 rounded-xl border border-teal-100 border-l-4 border-l-teal-700 bg-teal-50/40 p-3 text-xs text-stone-700 sm:text-sm">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
                     <span>
                       {t(
                         "Enter the patient's full name, birthday, sex, and 12-digit PhilHealth ID from their valid ID or PhilHealth card.",
-                        "Ilagay ang buong pangalan, kaarawan, kasarian, at 12-digit PhilHealth number ng pasyente."
+                        "Ilagay po ang buong pangalan, petsa ng kapanganakan, kasarian, at 12-digit PhilHealth number mula sa ID ng pasyente."
                       )}
                     </span>
                   </div>
@@ -829,7 +841,7 @@ export default function OfflineIntakeWizardPage() {
                         htmlFor="patient-birthdate"
                         className="block text-xs font-medium text-stone-700 sm:text-sm"
                       >
-                        {t("Birthday (Date of Birth)", "Karawan (Birthday)")}{" "}
+                        {t("Birthday (Date of Birth)", "Petsa ng Kapanganakan")}{" "}
                         <span aria-hidden="true" className="text-rose-600">
                           *
                         </span>
@@ -911,7 +923,7 @@ export default function OfflineIntakeWizardPage() {
                         htmlFor="civil-status"
                         className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
                       >
-                        {t("Civil status", "Katayuan sa sibil")}
+                        {t("Civil status", "Estado sa Buhay (Civil Status)")}
                       </label>
                       <select
                         id="civil-status"
@@ -1012,26 +1024,13 @@ export default function OfflineIntakeWizardPage() {
                     )}
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="barangay-select"
-                      className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
-                    >
-                      Barangay (Meycauayan)
-                    </label>
-                    <select
-                      id="barangay-select"
-                      name="barangay"
-                      value={barangay}
-                      onChange={(e) => setBarangay(e.target.value)}
-                      className="tap-target w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-950 focus:border-teal-700 focus:outline-none"
-                    >
-                      {RHU_MEYCAUAYAN_CONFIG.barangays.map((brgy) => (
-                        <option key={brgy} value={brgy}>
-                          Barangay {brgy}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="sm:col-span-2">
+                    <PhilippineLocationFields
+                      idPrefix="intake"
+                      value={address}
+                      onChange={setAddress}
+                      language={language}
+                    />
                   </div>
 
                   <div className="sm:col-span-2">
@@ -1039,7 +1038,10 @@ export default function OfflineIntakeWizardPage() {
                       htmlFor="attending-clinician"
                       className="mb-1.5 block text-xs font-medium text-stone-700 sm:text-sm"
                     >
-                      {t("Attending clinician / BHW", "Gumawa ng check-up")}{" "}
+                      {t(
+                        "Attending clinician / BHW",
+                        "Doktor, Nars, o BHW na Nagsuri"
+                      )}{" "}
                       <span aria-hidden="true" className="text-rose-600">
                         *
                       </span>
@@ -1071,7 +1073,7 @@ export default function OfflineIntakeWizardPage() {
 
                 <fieldset>
                   <legend className="mb-2 text-xs font-medium text-stone-700 sm:text-sm">
-                    {t("PhilHealth member category", "Kategorya ng miyembro")}
+                    {t("PhilHealth member category", "Uri ng Miyembro sa PhilHealth")}
                   </legend>
                   <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-stone-100 p-1.5 sm:grid-cols-4">
                     {BENEFICIARY_CATEGORIES.map((category) => {
@@ -1208,7 +1210,7 @@ export default function OfflineIntakeWizardPage() {
 
                 <fieldset className="border-t border-stone-200 pt-5">
                   <legend className="mb-3 text-xs font-medium text-stone-700 sm:text-sm">
-                    {t("Clinical vitals", "Mga sukat ng pasyente")}
+                    {t("Clinical vitals", "Presyon at Vital Signs ng Pasyente")}
                   </legend>
                   <div className="grid gap-4 sm:grid-cols-2 pc:grid-cols-3">
                     <div>
@@ -1361,7 +1363,7 @@ export default function OfflineIntakeWizardPage() {
                         Computed BMI
                       </span>
                       <span className="tabular-nums mt-0.5 font-mono text-base font-semibold text-stone-950">
-                        {bmi !== null ? `${bmi} kg/m²` : "—"}
+                        {bmi !== null ? `${bmi} kg/m²` : "-"}
                       </span>
                     </div>
                   </div>
@@ -1459,8 +1461,8 @@ export default function OfflineIntakeWizardPage() {
                             <span className="min-w-0">
                               <span className="font-mono font-semibold text-teal-800">
                                 {item.combinedLabel ?? item.code}
-                              </span>{" "}
-                              — {item.description}
+                              </span>
+                              , {item.description}
                             </span>
                             <span className="shrink-0 text-xs text-stone-400">
                               {item.category}
@@ -1610,8 +1612,8 @@ export default function OfflineIntakeWizardPage() {
                               <span className="min-w-0">
                                 <span className="font-mono font-semibold text-teal-800">
                                   {lab.shortCode}
-                                </span>{" "}
-                                — {lab.name}
+                                </span>
+                                , {lab.name}
                               </span>
                             </label>
                           );
@@ -1701,22 +1703,23 @@ export default function OfflineIntakeWizardPage() {
                   <div className="space-y-1">
                     <span className="text-stone-500">Patient</span>
                     <p className="text-sm font-semibold text-stone-950">
-                      {patientFullName || "—"}
+                      {patientFullName || "-"}
                     </p>
                     <p className="text-stone-600">
-                      {patientBirthdate || "—"}{" "}
+                      {patientBirthdate || "-"}{" "}
                       {computedAge !== null ? `(${computedAge} yrs)` : ""} ·{" "}
                       {patientSex} · {patientCivilStatus}
                     </p>
                     <p className="text-stone-600">
-                      {beneficiaryCategory} · Brgy. {barangay}
+                      {beneficiaryCategory} · {address.streetAddress}, Brgy.{" "}
+                      {address.barangay}, {address.city}, {address.region}
                       {patientContactNumber ? ` · ${patientContactNumber}` : ""}
                     </p>
                   </div>
                   <div className="space-y-1 pt-3 sm:pt-0">
                     <span className="text-stone-500">PhilHealth PIN & Tranche</span>
                     <p className="font-mono text-sm font-semibold text-stone-950">
-                      {philhealthPin ? formatPin(philhealthPin) : "—"}
+                      {philhealthPin ? formatPin(philhealthPin) : "-"}
                     </p>
                     <p className="tabular-nums text-stone-600">
                       {visitType === "FPE"
@@ -1727,11 +1730,11 @@ export default function OfflineIntakeWizardPage() {
                   <div className="space-y-1 pt-3 sm:pt-0">
                     <span className="text-stone-500">Vitals & Diagnosis</span>
                     <p className="tabular-nums font-mono font-semibold text-stone-950">
-                      BP {systolicStr}/{diastolicStr} · BMI {bmi ?? "—"} · FBS{" "}
+                      BP {systolicStr}/{diastolicStr} · BMI {bmi ?? "-"} · FBS{" "}
                       {fbsStr}
                     </p>
                     <p className="text-stone-600">
-                      PDx {primaryDiagnosisCode} —{" "}
+                      PDx {primaryDiagnosisCode},{" "}
                       {lookupIcd10Description(primaryDiagnosisCode)}
                     </p>
                   </div>
@@ -1883,7 +1886,7 @@ export default function OfflineIntakeWizardPage() {
 
             <div className="space-y-2.5 border-t border-stone-200 pt-4 text-xs sm:border-t-0 sm:border-l sm:pl-5 sm:pt-0 lg:border-t lg:border-l-0 lg:pl-0 lg:pt-5">
               <p className="font-semibold text-stone-900">
-                {t("Checklist", "Tseklist")}
+                {t("Checklist", "Listahan ng Kailangan")}
               </p>
               <ChecklistRow
                 ok={Boolean(patientFullName.trim().length >= 2)}
@@ -1903,14 +1906,14 @@ export default function OfflineIntakeWizardPage() {
               />
               <ChecklistRow
                 ok={stepCompletion[2]}
-                label={`Vitals & BMI (${bmi ?? "—"} kg/m²)`}
+                label={`Vitals & BMI (${bmi ?? "-"} kg/m²)`}
               />
               <ChecklistRow
                 ok={
                   !fieldErrors.primaryDiagnosisCode &&
                   !fieldErrors.secondaryDiagnosisCode
                 }
-                label={`ICD-10 PDx (${primaryDiagnosisCode || "—"})`}
+                label={`ICD-10 PDx (${primaryDiagnosisCode || "-"})`}
               />
               <ChecklistRow
                 ok={!fieldErrors.benefits}

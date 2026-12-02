@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "KonsultaSync — Offline-First PhilHealth Konsulta & eClaims 3.0 Engine",
+  title: "KonsultaSync, Offline-First PhilHealth Konsulta & eClaims 3.0 Engine",
   description:
     "RA 10173 zero-knowledge offline-first PhilHealth Konsulta / YAKAP capitation claim engine for Philippine Rural Health Units, Barangay Health Stations, and Citizens.",
   manifest: "/manifest.webmanifest",

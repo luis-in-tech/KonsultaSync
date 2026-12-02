@@ -74,7 +74,7 @@ export default function LoginPage() {
       if (!res.ok || !res.session) {
         setErrorMessage(
           res.error ??
-            t("Wrong email or password.", "Mali ang email o password.")
+            t("Wrong email or password.", "Mali po ang inyong email o password.")
         );
         return;
       }
@@ -143,7 +143,7 @@ export default function LoginPage() {
           >
             {isResetting
               ? t("Sending...", "Ipinapadala...")
-              : t("Forgot password?", "Nakalimutan ang password?")}
+              : t("Forgot password?", "Nakalimutan po ang password?")}
           </button>
         </div>
         <div className="relative flex items-center">
@@ -204,8 +204,8 @@ export default function LoginPage() {
         className="min-h-12 w-full rounded-xl bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
       >
         {isSubmitting
-          ? t("Please wait...", "Sandali lang...")
-          : t("Sign in", "Pumasok")}
+          ? t("Please wait...", "Maghintay lamang po...")
+          : t("Sign in", "Mag-sign in")}
       </button>
     </form>
   );
@@ -260,7 +260,7 @@ export default function LoginPage() {
               <span>
                 {t(
                   "Protected by client-side AES-256-GCM encryption under the Data Privacy Act (RA 10173).",
-                  "Naka-lock at ligtas ang pangalan ng pasyente ayon sa Data Privacy Act."
+                  "Naka-encrypt at protektado ang impormasyon ng pasyente ayon sa Data Privacy Act (RA 10173)."
                 )}
               </span>
             </li>
@@ -384,14 +384,17 @@ export default function LoginPage() {
             <>
               <section className="space-y-1.5 text-center sm:text-left">
                 <h1 className="hero-title font-semibold tracking-tight text-stone-950">
-                  {t("Who are you?", "Sino ka?")}
+                  {t("Who are you?", "Piliin po ang inyong tungkulin")}
                 </h1>
                 <p className="text-base text-stone-600 sm:text-lg">
-                  {t("Tap one large card to continue.", "Pindutin ang isang malaking card para magpatuloy.")}
+                  {t(
+                    "Tap one large card to continue.",
+                    "Pindutin po ang isang malaking card sa ibaba upang magpatuloy."
+                  )}
                 </p>
               </section>
 
-              <section className="space-y-3" aria-label={t("Choose your role", "Piliin ang iyong papel")}>
+              <section className="space-y-3" aria-label={t("Choose your role", "Piliin ang inyong tungkulin")}>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
                   {ROLE_CARDS.map(({ role, icon: Icon, tone }) => {
                     const meta = ROLE_META[role];
@@ -429,14 +432,14 @@ export default function LoginPage() {
                 <p className="px-1 text-center text-xs text-stone-500 sm:text-left sm:text-sm">
                   {t(
                     "Demo mode: tapping a card opens a sample account immediately.",
-                    "Demo mode: ang pagpindot ay agad magbubukas ng sample account."
+                    "Demo mode: pindutin lamang po ang isang card upang agad mabuksan ang sample account."
                   )}
                 </p>
               </section>
 
               <details className="rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-5">
                 <summary className="cursor-pointer text-base font-semibold text-stone-950">
-                  {t("I already have an account", "May account na ako")}
+                  {t("I already have an account", "May account na po ako")}
                 </summary>
                 <div className="mt-4">{renderEmailForm()}</div>
               </details>
@@ -445,12 +448,12 @@ export default function LoginPage() {
             <>
               <section className="space-y-1.5">
                 <h1 className="hero-title font-semibold tracking-tight text-stone-950">
-                  {t("Sign in", "Pumasok")}
+                  {t("Sign in", "Mag-sign in")}
                 </h1>
                 <p className="text-base text-stone-600 sm:text-lg">
                   {t(
                     "Enter your clinic or citizen account.",
-                    "Ilagay ang iyong email at password."
+                    "Ilagay po ang inyong email at password."
                   )}
                 </p>
               </section>
@@ -462,7 +465,7 @@ export default function LoginPage() {
           )}
 
           <p className="text-center text-base text-stone-700">
-            {t("New here?", "Bago ka rito?")}{" "}
+            {t("New here?", "Wala pa po bang account?")}{" "}
             <Link
               href="/signup"
               className="font-semibold text-teal-700 underline underline-offset-4 hover:text-teal-800"

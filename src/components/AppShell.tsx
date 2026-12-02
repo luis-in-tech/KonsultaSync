@@ -52,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const drawerRef = useRef<HTMLDialogElement | null>(null);
+  const justLoggedOutRef = useRef(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const isAuthPage = pathname === "/login" || pathname === "/signup";
@@ -79,8 +80,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const fil = language === "fil";
 
   useEffect(() => {
-    if (!isAuthPage && !isAuthLoading && !user) {
-      router.replace("/login");
+    if (isAuthPage) {
+      justLoggedOutRef.current = false;
+      return;
+    }
+    if (!isAuthLoading && !user && !justLoggedOutRef.current) {
+      router.replace("/signup");
     }
   }, [isAuthPage, isAuthLoading, user, router]);
 
@@ -104,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {
         href: "/",
         label: copy.navOverview,
-        shortLabel: fil ? "Tahanan" : "Home",
+        shortLabel: fil ? "Simula" : "Home",
         section: "Workspace",
         icon: LayoutDashboard,
         visible: hasPermission(role, "view_home"),
@@ -341,6 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => {
+            justLoggedOutRef.current = true;
             onNavigate?.();
             logout();
             router.replace("/login");
@@ -518,7 +524,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={toggleDyslexiaMode}
                 aria-label={
                   fil
-                    ? "Palakihin at paluwagin ang sulat para sa dyslexia"
+                    ? "Palakihin at paluwagin ang mga letra para mas madaling basahin"
                     : "Toggle Easy-Read Dyslexia Mode"
                 }
                 className={`hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors sm:inline-flex ${
@@ -559,11 +565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     }`}
                   />
                   <span className="sm:hidden">
-                    {connectivityMode === "ONLINE"
-                      ? fil
-                        ? "May Net"
-                        : "Online"
-                      : "Offline"}
+                    {connectivityMode === "ONLINE" ? "Online" : "Offline"}
                   </span>
                   <span className="hidden sm:inline">
                     {connectivityMode === "ONLINE"

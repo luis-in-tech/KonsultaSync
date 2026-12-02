@@ -263,7 +263,7 @@ export function PayloadInspectorDialog({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-stone-600">
-                    Zero plaintext PHI — transmitted payload holds AES-256-GCM{" "}
+                    Zero plaintext PHI, transmitted payload holds AES-256-GCM{" "}
                     <code className="font-mono text-stone-900">doc</code>, IV,
                     PBKDF2 salt, and SHA-256 digest.
                   </p>
@@ -341,14 +341,14 @@ export function PayloadInspectorDialog({
                         </dd>
                         {(decryptedPhi.patientBirthdate || decryptedPhi.patientSex) && (
                           <dd className="text-xs text-stone-600">
-                            DOB: {decryptedPhi.patientBirthdate ?? "—"}{" "}
+                            DOB: {decryptedPhi.patientBirthdate ?? "-"}{" "}
                             {(() => {
                               const age = computeAgeFromBirthdate(
                                 decryptedPhi.patientBirthdate
                               );
                               return age !== null ? `(${age} yrs)` : "";
                             })()}{" "}
-                            · {decryptedPhi.patientSex ?? "—"}
+                            · {decryptedPhi.patientSex ?? "-"}
                             {decryptedPhi.patientCivilStatus
                               ? ` · ${decryptedPhi.patientCivilStatus}`
                               : ""}
@@ -372,10 +372,10 @@ export function PayloadInspectorDialog({
                           Clinical Vitals & Diagnosis (CF2)
                         </dt>
                         <dd className="tabular-nums font-mono text-xs font-semibold text-stone-950">
-                          BP {decryptedPhi.vitals.systolicBp ?? "—"}/
-                          {decryptedPhi.vitals.diastolicBp ?? "—"} · BMI{" "}
-                          {bmi ?? "—"} · FBS{" "}
-                          {decryptedPhi.vitals.fastingBloodSugarMgDl ?? "—"}
+                          BP {decryptedPhi.vitals.systolicBp ?? "-"}/
+                          {decryptedPhi.vitals.diastolicBp ?? "-"} · BMI{" "}
+                          {bmi ?? "-"} · FBS{" "}
+                          {decryptedPhi.vitals.fastingBloodSugarMgDl ?? "-"}
                         </dd>
                         <dd className="text-xs text-stone-700">
                           <span className="font-mono font-semibold text-teal-800">
@@ -385,8 +385,8 @@ export function PayloadInspectorDialog({
                             <span className="font-mono text-stone-600">
                               + {decryptedPhi.secondaryDiagnosisCode}
                             </span>
-                          )}{" "}
-                          — {lookupIcd10Description(decryptedPhi.primaryDiagnosisCode)}
+                          )}
+                          , {lookupIcd10Description(decryptedPhi.primaryDiagnosisCode)}
                         </dd>
                       </dl>
                     </div>

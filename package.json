@@ -1,7 +1,7 @@
 {
   "name": "konsultasync",
   "version": "0.1.0",
-  "description": "KonsultaSync — Offline-First PhilHealth Konsulta / YAKAP Automated Capitation Claim Engine for Philippine RHUs and BHS",
+  "description": "KonsultaSync, Offline-First PhilHealth Konsulta / YAKAP Automated Capitation Claim Engine for Philippine RHUs and BHS",
   "private": true,
   "scripts": {
     "dev": "next dev",

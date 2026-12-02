@@ -11,12 +11,18 @@ import {
   Eye,
   EyeOff,
   HeartPulse,
+  HelpCircle,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
+import { PhilippineLocationFields } from "@/components/PhilippineLocationFields";
+import { TutorialBubble } from "@/components/TutorialBubble";
 import { useKonsulta } from "@/context/KonsultaContext";
 import { ROLE_META, type UserRole } from "@/lib/auth";
-import { RHU_MEYCAUAYAN_CONFIG } from "@/lib/philhealth-validator";
+import {
+  DEFAULT_PH_ADDRESS,
+  type PhilippineAddressValue,
+} from "@/lib/ph-locations";
 
 const ROLE_CARDS: ReadonlyArray<{
   role: UserRole;
@@ -31,7 +37,14 @@ const ROLE_CARDS: ReadonlyArray<{
 
 export default function SignupPage() {
   const router = useRouter();
-  const { language, setLanguage, signup } = useKonsulta();
+  const {
+    language,
+    setLanguage,
+    isDyslexiaMode,
+    toggleDyslexiaMode,
+    openTutorial,
+    signup,
+  } = useKonsulta();
 
   const fil = language === "fil";
   const t = (en: string, tl: string) => (fil ? tl : en);
@@ -42,8 +55,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [barangay, setBarangay] = useState<string>(
-    RHU_MEYCAUAYAN_CONFIG.barangays[0]
+  const [address, setAddress] = useState<PhilippineAddressValue>(
+    DEFAULT_PH_ADDRESS
   );
   const [philhealthPin, setPhilhealthPin] = useState("");
   const [birthdate, setBirthdate] = useState("");
@@ -60,13 +73,19 @@ export default function SignupPage() {
         email,
         password,
         role,
-        barangay,
+        region: address.region,
+        city: address.city,
+        barangay: address.barangay,
+        streetAddress: address.streetAddress,
         philhealthPin: role === "PATIENT" ? philhealthPin : undefined,
       });
       if (!res.ok || !res.session) {
         setErrorMessage(
           res.error ??
-            t("Could not make the account.", "Hindi nagawa ang account.")
+            t(
+              "Could not make the account.",
+              "Hindi po nagawa ang account. Pakisubukan muli."
+            )
         );
         return;
       }
@@ -98,13 +117,13 @@ export default function SignupPage() {
           <h2 className="hero-title font-semibold tracking-tight text-white">
             {t(
               "Join your barangay health network in two quick steps.",
-              "Sumali sa iyong health center sa dalawang simpleng hakbang."
+              "Magparehistro sa inyong health center sa dalawang simpleng hakbang."
             )}
           </h2>
           <p className="max-w-md text-sm leading-relaxed text-teal-50/90 pc:text-base">
             {t(
               "Whether you are checking your free Konsulta benefits or recording check-ups for your community, your data works offline and stays private.",
-              "Citizen man o kawani ng barangay, gumagana kahit walang internet at nananatiling pribado ang iyong impormasyon."
+              "Mamamayan man po o kawani ng barangay, gumagana ito kahit walang internet at nananatiling ligtas at pribado ang inyong impormasyon."
             )}
           </p>
           <div className="flex items-start gap-3 rounded-2xl bg-white/10 p-4 text-sm text-teal-50 ring-1 ring-white/15">
@@ -112,7 +131,7 @@ export default function SignupPage() {
             <span>
               {t(
                 "Zero personal details are ever stored unencrypted outside your facility.",
-                "Lahat ng pribadong impormasyon ay nakakandado ayon sa batas."
+                "Lahat ng pribadong impormasyon ay naka-encrypt at protektado ayon sa Data Privacy Act (RA 10173)."
               )}
             </span>
           </div>
@@ -126,7 +145,7 @@ export default function SignupPage() {
       {/* Main Signup Flow */}
       <main className="min-h-dvh bg-gradient-to-b from-teal-50/70 via-[#faf7f2] to-[#faf7f2] px-4 py-5 sm:px-6 sm:py-10 lg:col-span-7 lg:flex lg:flex-col lg:justify-center lg:bg-none lg:bg-[#faf7f2] lg:px-10 pc:px-16">
         <div className="mx-auto w-full max-w-md space-y-6 sm:max-w-2xl sm:space-y-8 lg:max-w-xl pc:max-w-2xl">
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex flex-wrap items-center justify-between gap-2">
             <Link
               href="/login"
               className="flex min-w-0 items-center gap-2.5 rounded-xl lg:hidden"
@@ -148,31 +167,60 @@ export default function SignupPage() {
               {t("Create your KonsultaSync account", "Gumawa ng KonsultaSync account")}
             </p>
 
-            <div
-              role="group"
-              aria-label="Language"
-              className="flex shrink-0 rounded-xl bg-white p-1 ring-1 ring-stone-200"
-            >
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                aria-pressed={!fil}
-                onClick={() => setLanguage("en")}
-                className={`min-h-10 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
-                  !fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
-                }`}
+                onClick={openTutorial}
+                aria-label={t("Open quick guide", "Buksan ang gabay")}
+                className="inline-flex h-10 items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
               >
-                English
+                <HelpCircle className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                <span className="hidden sm:inline">{t("Guide", "Gabay")}</span>
               </button>
+
               <button
                 type="button"
-                aria-pressed={fil}
-                onClick={() => setLanguage("fil")}
-                className={`min-h-10 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
-                  fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                aria-pressed={isDyslexiaMode}
+                onClick={toggleDyslexiaMode}
+                aria-label={t("Toggle Easy-Read Dyslexia Mode", "Easy-Read Mode")}
+                className={`inline-flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+                  isDyslexiaMode
+                    ? "border-teal-700 bg-teal-700 text-white"
+                    : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                 }`}
               >
-                Tagalog
+                <span>Aa</span>
+                <span className="hidden sm:inline">
+                  {fil ? "Easy-Read" : "Dyslexia"}
+                </span>
               </button>
+
+              <div
+                role="group"
+                aria-label="Language"
+                className="flex shrink-0 rounded-xl bg-white p-1 ring-1 ring-stone-200"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!fil}
+                  onClick={() => setLanguage("en")}
+                  className={`min-h-8 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3 ${
+                    !fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={fil}
+                  onClick={() => setLanguage("fil")}
+                  className={`min-h-8 rounded-lg px-2 text-xs font-semibold transition-colors sm:px-3 ${
+                    fil ? "bg-teal-700 text-white" : "text-stone-700 hover:bg-stone-50"
+                  }`}
+                >
+                  FIL
+                </button>
+              </div>
             </div>
           </header>
 
@@ -183,7 +231,7 @@ export default function SignupPage() {
           {step === 1 && (
             <section className="space-y-4">
               <h1 className="hero-title font-semibold tracking-tight text-stone-950">
-                {t("Who are you?", "Sino ka?")}
+                {t("Who are you?", "Piliin po ang inyong tungkulin")}
               </h1>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
                 {ROLE_CARDS.map(({ role: itemRole, icon: Icon, tone }) => {
@@ -196,12 +244,12 @@ export default function SignupPage() {
                         setRole(itemRole);
                         setStep(2);
                       }}
-                      className="home-tile flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 sm:min-h-24"
+                      className="home-tile flex min-h-24 w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left shadow-2xs ring-1 ring-stone-200 sm:min-h-28"
                     >
                       <span
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}
+                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${tone}`}
                       >
-                        <Icon className="h-6 w-6" aria-hidden="true" />
+                        <Icon className="h-7 w-7 action-icon" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold text-stone-950 sm:text-lg">
@@ -230,48 +278,35 @@ export default function SignupPage() {
               </button>
 
               <h1 className="hero-title font-semibold tracking-tight text-stone-950">
-                {t("Tell us about you", "Sabihin mo sa amin ang tungkol sa iyo")}
+                {t("Tell us about you", "Ilagay po ang inyong mga detalye")}
               </h1>
 
               <form
                 onSubmit={handleSubmit}
                 className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200 sm:p-6"
               >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="signup-name" className={labelClass}>
-                      {t("Your full name", "Buong pangalan mo")}
-                    </label>
-                    <input
-                      id="signup-name"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Maria Clara Santos"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-barangay" className={labelClass}>
-                      {t("Your barangay", "Iyong barangay")}
-                    </label>
-                    <select
-                      id="signup-barangay"
-                      value={barangay}
-                      onChange={(e) => setBarangay(e.target.value)}
-                      className={inputClass}
-                    >
-                      {RHU_MEYCAUAYAN_CONFIG.barangays.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label htmlFor="signup-name" className={labelClass}>
+                    {t("Your full name", "Buong pangalan")}
+                  </label>
+                  <input
+                    id="signup-name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Maria Clara Santos"
+                    className={inputClass}
+                  />
                 </div>
+
+                <PhilippineLocationFields
+                  idPrefix="signup"
+                  value={address}
+                  onChange={setAddress}
+                  language={language}
+                />
 
                 {role === "PATIENT" && (
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -381,24 +416,25 @@ export default function SignupPage() {
                   className="min-h-12 w-full rounded-xl bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
                 >
                   {isSubmitting
-                    ? t("Please wait...", "Sandali lang...")
-                    : t("Finish", "Tapusin")}
+                    ? t("Please wait...", "Maghintay lamang po...")
+                    : t("Finish", "Gumawa ng Account")}
                 </button>
               </form>
             </section>
           )}
 
           <p className="text-center text-base text-stone-700">
-            {t("Already have an account?", "May account ka na?")}{" "}
+            {t("Already have an account?", "May account na po ba kayo?")}{" "}
             <Link
               href="/login"
               className="font-semibold text-teal-700 underline underline-offset-4 hover:text-teal-800"
             >
-              {t("Sign in", "Pumasok")}
+              {t("Sign in", "Mag-sign in")}
             </Link>
           </p>
         </div>
       </main>
+      <TutorialBubble route="/signup" />
     </div>
   );
 }

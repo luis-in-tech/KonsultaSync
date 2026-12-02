@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -33,9 +34,20 @@ import {
   seedRhuMeycauayanDemo,
 } from "@/lib/db";
 import type { UiLanguage } from "@/lib/i18n";
+import {
+  type DetectedUserLocation,
+  type LocationSource,
+  nearestFallbackLocation,
+} from "@/lib/ph-locations";
 import type { EncounterPhiPayload } from "@/lib/philhealth-validator";
 
 export type ConnectivityMode = "OFFLINE" | "ONLINE";
+export type LocationPermissionStatus =
+  | "idle"
+  | "locating"
+  | "granted"
+  | "denied"
+  | "unavailable";
 
 export interface ToastMessage {
   id: string;
@@ -73,6 +85,12 @@ interface KonsultaContextValue {
   isUnlockModalOpen: boolean;
   openUnlockModal: () => void;
   closeUnlockModal: () => void;
+  userLocation: DetectedUserLocation | null;
+  locationStatus: LocationPermissionStatus;
+  locationError: string | null;
+  requestExactLocation: (options?: {
+    silent?: boolean;
+  }) => Promise<DetectedUserLocation | null>;
   seedDemo: () => Promise<void>;
   isSeeding: boolean;
   toasts: ToastMessage[];
@@ -82,6 +100,8 @@ interface KonsultaContextValue {
 
 const LANG_STORAGE_KEY = "konsultasync_lang_v1";
 const EASY_READ_STORAGE_KEY = "konsultasync_easy_read_v1";
+const USER_LOCATION_STORAGE_KEY = "konsultasync_user_location_v1";
+const LOCATION_PROMPTED_SESSION_KEY = "konsultasync_location_prompted_v1";
 const KonsultaContext = createContext<KonsultaContextValue | null>(null);
 
 export function KonsultaProvider({
@@ -101,8 +121,19 @@ export function KonsultaProvider({
     isDemoModeEnabled() ? DEMO_VAULT_PASSPHRASE : null
   );
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
+  const [userLocation, setUserLocation] = useState<DetectedUserLocation | null>(
+    null
+  );
+  const [locationStatus, setLocationStatus] =
+    useState<LocationPermissionStatus>("idle");
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [isSeeding, setIsSeeding] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const languageRef = useRef<UiLanguage>("en");
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -142,6 +173,28 @@ export function KonsultaProvider({
             : null;
         if (storedEasyRead === "true") {
           setIsDyslexiaMode(true);
+        }
+        const storedLocationRaw =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem(USER_LOCATION_STORAGE_KEY)
+            : null;
+        if (storedLocationRaw) {
+          try {
+            const parsedLocation = JSON.parse(
+              storedLocationRaw
+            ) as DetectedUserLocation;
+            if (
+              parsedLocation &&
+              typeof parsedLocation.region === "string" &&
+              typeof parsedLocation.city === "string" &&
+              typeof parsedLocation.barangay === "string"
+            ) {
+              setUserLocation(parsedLocation);
+              setLocationStatus("granted");
+            }
+          } catch {
+            // Ignore malformed location cache
+          }
         }
         setUser(storedSession);
         setIsReady(true);
@@ -252,8 +305,8 @@ export function KonsultaProvider({
       setConnectivityModeState(mode);
       showToast(
         mode === "ONLINE"
-          ? "Connected to RHU Meycauayan Hotspot — PECWS 3.0 sync channel active."
-          : "Switched to OFFLINE (Barangay Health Station Mode) — writes persist locally in IndexedDB.",
+          ? "Connected to RHU Meycauayan Hotspot, PECWS 3.0 sync channel active."
+          : "Switched to OFFLINE (Barangay Health Station Mode), writes persist locally in IndexedDB.",
         mode === "ONLINE" ? "emerald" : "amber"
       );
     },
@@ -267,7 +320,7 @@ export function KonsultaProvider({
   const lockVault = useCallback(() => {
     setVaultPassphrase(null);
     showToast(
-      "MHO Encryption Vault locked — PHI masked as AES-256-GCM ciphertext (RA 10173 zero-knowledge mode).",
+      "MHO Encryption Vault locked, PHI masked as AES-256-GCM ciphertext (RA 10173 zero-knowledge mode).",
       "amber"
     );
   }, [showToast]);
@@ -290,7 +343,7 @@ export function KonsultaProvider({
               return {
                 ok: false,
                 error:
-                  "Incorrect MHO passphrase — AES-256-GCM authentication tag verification failed.",
+                  "Incorrect MHO passphrase, AES-256-GCM authentication tag verification failed.",
               };
             }
             return {
@@ -304,7 +357,7 @@ export function KonsultaProvider({
       setVaultPassphrase(trimmed);
       setIsUnlockModalOpen(false);
       showToast(
-        "MHO Encryption Vault unlocked — client-side AES-256-GCM decryption active.",
+        "MHO Encryption Vault unlocked, client-side AES-256-GCM decryption active.",
         "emerald"
       );
       return { ok: true };
@@ -319,6 +372,146 @@ export function KonsultaProvider({
   const closeUnlockModal = useCallback(() => {
     setIsUnlockModalOpen(false);
   }, []);
+
+  const requestExactLocation = useCallback(
+    async (options?: {
+      silent?: boolean;
+    }): Promise<DetectedUserLocation | null> => {
+      const silent = Boolean(options?.silent);
+      const isFil = languageRef.current === "fil";
+
+      if (
+        typeof navigator === "undefined" ||
+        typeof navigator.geolocation === "undefined"
+      ) {
+        setLocationStatus("unavailable");
+        setLocationError(
+          isFil
+            ? "Hindi suportado ang Location Services sa browser na ito."
+            : "Location Services are unavailable on this browser."
+        );
+        return null;
+      }
+
+      setLocationStatus("locating");
+      setLocationError(null);
+
+      return new Promise<DetectedUserLocation | null>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            let resolved: DetectedUserLocation | null = null;
+
+            try {
+              const res = await fetch(
+                `/api/location/reverse?lat=${encodeURIComponent(
+                  latitude
+                )}&lon=${encodeURIComponent(longitude)}`,
+                { cache: "no-store" }
+              );
+              if (res.ok) {
+                const payload = (await res.json()) as {
+                  ok?: boolean;
+                  region?: string;
+                  city?: string;
+                  barangay?: string;
+                  streetAddress?: string;
+                  source?: LocationSource;
+                };
+                if (payload.ok && payload.region && payload.city && payload.barangay) {
+                  resolved = {
+                    region: payload.region,
+                    city: payload.city,
+                    barangay: payload.barangay,
+                    streetAddress:
+                      payload.streetAddress || `${payload.barangay} Main Road`,
+                    latitude,
+                    longitude,
+                    accuracyMeters: accuracy,
+                    source: payload.source ?? "nominatim",
+                    detectedAt: new Date().toISOString(),
+                  };
+                }
+              }
+            } catch {
+              // Offline fallback below
+            }
+
+            if (!resolved) {
+              resolved = nearestFallbackLocation(latitude, longitude, accuracy);
+            }
+
+            setUserLocation(resolved);
+            setLocationStatus("granted");
+            setLocationError(null);
+
+            if (typeof window !== "undefined") {
+              try {
+                window.localStorage.setItem(
+                  USER_LOCATION_STORAGE_KEY,
+                  JSON.stringify(resolved)
+                );
+              } catch {
+                // Ignore storage quota errors
+              }
+            }
+
+            if (!silent) {
+              showToast(
+                isFil
+                  ? `Nahanap ang iyong lokasyon: ${resolved.streetAddress}, Brgy. ${resolved.barangay}, ${resolved.city}.`
+                  : `Exact location pinned: ${resolved.streetAddress}, Brgy. ${resolved.barangay}, ${resolved.city}.`,
+                "emerald"
+              );
+            }
+
+            resolve(resolved);
+          },
+          (err) => {
+            const denied = err.code === err.PERMISSION_DENIED;
+            setLocationStatus(denied ? "denied" : "unavailable");
+            const msg = denied
+              ? isFil
+                ? "Hindi pinayagan ang Location Services. Puwedeng piliin nang mano-mano ang address sa ibaba o subukan ulit."
+                : "Location permission was blocked. You can allow Location Services in your browser or choose your address manually."
+              : isFil
+                ? "Hindi makuha ang eksaktong GPS ngayon. Piliin muna ang iyong lokasyon sa mga dropdown."
+                : "Could not read exact GPS signal right now. Choose your location manually or try again.";
+            setLocationError(msg);
+            if (!silent) {
+              showToast(msg, "amber");
+            }
+            resolve(null);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 12000,
+            maximumAge: 60000,
+          }
+        );
+      });
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    if (!isReady || typeof window === "undefined") return;
+    if (userLocation) return;
+
+    try {
+      if (window.sessionStorage.getItem(LOCATION_PROMPTED_SESSION_KEY) === "1") {
+        return;
+      }
+      window.sessionStorage.setItem(LOCATION_PROMPTED_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+
+    const timer = window.setTimeout(() => {
+      void requestExactLocation({ silent: true });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [isReady, userLocation, requestExactLocation]);
 
   const seedDemo = useCallback(async () => {
     setIsSeeding(true);
@@ -362,6 +555,10 @@ export function KonsultaProvider({
       isUnlockModalOpen,
       openUnlockModal,
       closeUnlockModal,
+      userLocation,
+      locationStatus,
+      locationError,
+      requestExactLocation,
       seedDemo,
       isSeeding,
       toasts,
@@ -392,6 +589,10 @@ export function KonsultaProvider({
       isUnlockModalOpen,
       openUnlockModal,
       closeUnlockModal,
+      userLocation,
+      locationStatus,
+      locationError,
+      requestExactLocation,
       seedDemo,
       isSeeding,
       toasts,

@@ -571,13 +571,13 @@ export default function ClaimsRegistryPage() {
                           </dd>
                           {(activePhi.patientBirthdate || activePhi.patientSex) && (
                             <dd className="mt-0.5 text-xs text-stone-600">
-                              DOB: {activePhi.patientBirthdate ?? "—"}{" "}
+                              DOB: {activePhi.patientBirthdate ?? "-"}{" "}
                               {(() => {
                                 const age = computeAgeFromBirthdate(
                                   activePhi.patientBirthdate
                                 );
                                 return age !== null ? `(${age} yrs)` : "";
-                              })()} · {activePhi.patientSex ?? "—"}
+                              })()} · {activePhi.patientSex ?? "-"}
                               {activePhi.patientContactNumber
                                 ? ` · ${activePhi.patientContactNumber}`
                                 : ""}
@@ -588,14 +588,14 @@ export default function ClaimsRegistryPage() {
                           <div>
                             <dt className="text-xs text-stone-500">Blood pressure</dt>
                             <dd className="tabular-nums mt-0.5 font-mono text-sm font-semibold text-stone-950">
-                              {activePhi.vitals.systolicBp ?? "—"}/
-                              {activePhi.vitals.diastolicBp ?? "—"} mmHg
+                              {activePhi.vitals.systolicBp ?? "-"}/
+                              {activePhi.vitals.diastolicBp ?? "-"} mmHg
                             </dd>
                           </div>
                           <div>
                             <dt className="text-xs text-stone-500">FBS glucose</dt>
                             <dd className="tabular-nums mt-0.5 font-mono text-sm font-semibold text-stone-950">
-                              {activePhi.vitals.fastingBloodSugarMgDl ?? "—"}{" "}
+                              {activePhi.vitals.fastingBloodSugarMgDl ?? "-"}{" "}
                               mg/dL
                             </dd>
                           </div>
@@ -605,8 +605,8 @@ export default function ClaimsRegistryPage() {
                           <dd className="mt-0.5 font-medium text-stone-900">
                             <span className="font-mono font-semibold text-teal-800">
                               {activePhi.primaryDiagnosisCode}
-                            </span>{" "}
-                            —{" "}
+                            </span>
+                            ,{" "}
                             {lookupIcd10Description(
                               activePhi.primaryDiagnosisCode
                             )}

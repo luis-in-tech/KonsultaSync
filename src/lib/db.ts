@@ -29,7 +29,10 @@ export interface LocalUserRecord {
   fullName: string;
   email: string;
   role: UserRole;
+  region?: string;
+  city?: string;
   barangay: string;
+  streetAddress?: string;
   philhealthPin?: string;
   passwordSalt: string;
   passwordHash: string;
@@ -405,7 +408,7 @@ export async function markEncounterSynced(params: {
         action: "PECWS_TRANSMISSION_ACK",
         claimNumber: encounter.claimNumber,
         actor: "PECWS 3.0 Batch Engine",
-        details: `Dispatched encrypted XML envelope via ${params.syncBackend === "supabase" ? "Supabase PostgreSQL" : "Local Cloud Mirror Fallback"} — Tracking ${params.trackingNumber}.`,
+        details: `Dispatched encrypted XML envelope via ${params.syncBackend === "supabase" ? "Supabase PostgreSQL" : "Local Cloud Mirror Fallback"}, Tracking ${params.trackingNumber}.`,
       });
     }
   );

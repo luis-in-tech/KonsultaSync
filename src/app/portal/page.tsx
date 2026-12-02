@@ -141,7 +141,7 @@ export default function CitizenPortalPage() {
             <li>
               •{" "}
               {isFil
-                ? "Magdala ng kahit anong Valid ID o iyong PhilHealth ID."
+                ? "Magdala po ng kahit anong Valid ID o ang inyong PhilHealth ID."
                 : "Bring any valid government ID or your PhilHealth number."}
             </li>
             <li>
@@ -153,7 +153,7 @@ export default function CitizenPortalPage() {
             <li>
               •{" "}
               {isFil
-                ? "Kung kailangan ng Fasting Blood Sugar (FBS), huwag munang kumain ng 8 oras bago pumunta."
+                ? "Kung kailangan po ng Fasting Blood Sugar (FBS), huwag munang kumain ng 8 oras bago pumunta."
                 : "If scheduled for a Fasting Blood Sugar (FBS) test, avoid food for 8 hours before your morning visit."}
             </li>
           </ul>
@@ -219,8 +219,8 @@ export default function CitizenPortalPage() {
                           {isFil ? "Presyon (BP)" : "Blood Pressure"}
                         </span>
                         <span className="tabular-nums font-semibold text-stone-950">
-                          {phi.vitals.systolicBp ?? "—"}/
-                          {phi.vitals.diastolicBp ?? "—"}
+                          {phi.vitals.systolicBp ?? "-"}/
+                          {phi.vitals.diastolicBp ?? "-"}
                         </span>
                       </div>
                       <div>
@@ -228,7 +228,7 @@ export default function CitizenPortalPage() {
                           {isFil ? "Asukal sa dugo" : "Blood Sugar"}
                         </span>
                         <span className="tabular-nums font-semibold text-stone-950">
-                          {phi.vitals.fastingBloodSugarMgDl ?? "—"} mg/dL
+                          {phi.vitals.fastingBloodSugarMgDl ?? "-"} mg/dL
                         </span>
                       </div>
                       <div className="col-span-2 sm:col-span-1">
@@ -306,7 +306,7 @@ export default function CitizenPortalPage() {
             <li>
               •{" "}
               {isFil
-                ? "Magdala ng kahit anong Valid ID o iyong PhilHealth ID."
+                ? "Magdala po ng kahit anong Valid ID o ang inyong PhilHealth ID."
                 : "Bring any valid government ID or your PhilHealth number."}
             </li>
             <li>
@@ -318,7 +318,7 @@ export default function CitizenPortalPage() {
             <li>
               •{" "}
               {isFil
-                ? "Kung kailangan ng Fasting Blood Sugar (FBS), huwag munang kumain ng 8 oras bago pumunta."
+                ? "Kung kailangan po ng Fasting Blood Sugar (FBS), huwag munang kumain ng 8 oras bago pumunta."
                 : "If scheduled for a Fasting Blood Sugar (FBS) test, avoid food for 8 hours before your morning visit."}
             </li>
           </ul>

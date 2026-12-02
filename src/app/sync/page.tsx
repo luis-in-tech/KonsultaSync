@@ -153,7 +153,7 @@ export default function BatchSyncWorkbenchPage() {
         `[AUTO-RECTIFY] ${updated.claimNumber}: ${fixesApplied.join(" | ")} -> Ready for PECWS 3.0 dispatch.`
       );
       showToast(
-        `Auto-Rectified ${updated.claimNumber} (${fixesApplied.length} fixes applied) — moved to PECWS ready queue.`,
+        `Auto-Rectified ${updated.claimNumber} (${fixesApplied.length} fixes applied), moved to PECWS ready queue.`,
         "emerald"
       );
     } catch {
@@ -255,7 +255,7 @@ export default function BatchSyncWorkbenchPage() {
       }
 
       showToast(
-        `Dispatched ${transmittedCount} encrypted claim(s) to PhilHealth eClaims 3.0 — ₱${recoveredPhp.toLocaleString("en-PH")} recovered!`,
+        `Dispatched ${transmittedCount} encrypted claim(s) to PhilHealth eClaims 3.0, ₱${recoveredPhp.toLocaleString("en-PH")} recovered!`,
         "emerald"
       );
     } finally {
@@ -406,7 +406,7 @@ export default function BatchSyncWorkbenchPage() {
                   ? "Konektado at handa na."
                   : "Online channel ready."
                 : fil
-                  ? "Pindutin ang Get connected."
+                  ? "Pindutin po ang Kumonekta sa internet."
                   : "Tap Get connected when ready."}
             </p>
           </div>
@@ -605,9 +605,9 @@ export default function BatchSyncWorkbenchPage() {
                       </p>
                       {(activePhi.patientBirthdate || activePhi.patientSex) && (
                         <p className="mt-0.5 text-stone-600">
-                          {activePhi.patientBirthdate ?? "—"}{" "}
+                          {activePhi.patientBirthdate ?? "-"}{" "}
                           {activeAge !== null ? `(${activeAge} yrs)` : ""} ·{" "}
-                          {activePhi.patientSex ?? "—"}
+                          {activePhi.patientSex ?? "-"}
                         </p>
                       )}
                     </>
@@ -629,9 +629,9 @@ export default function BatchSyncWorkbenchPage() {
                           : ""}
                       </p>
                       <p className="tabular-nums text-stone-600">
-                        BP {activePhi.vitals.systolicBp ?? "—"}/
-                        {activePhi.vitals.diastolicBp ?? "—"} mmHg · FBS{" "}
-                        {activePhi.vitals.fastingBloodSugarMgDl ?? "—"} mg/dL
+                        BP {activePhi.vitals.systolicBp ?? "-"}/
+                        {activePhi.vitals.diastolicBp ?? "-"} mmHg · FBS{" "}
+                        {activePhi.vitals.fastingBloodSugarMgDl ?? "-"} mg/dL
                       </p>
                     </>
                   ) : (

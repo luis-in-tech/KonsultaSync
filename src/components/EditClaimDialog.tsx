@@ -2,9 +2,11 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Lock, Wrench, X } from "lucide-react";
+import { PhilippineLocationFields } from "@/components/PhilippineLocationFields";
 import { useKonsulta } from "@/context/KonsultaContext";
 import { decryptJson } from "@/lib/crypto";
 import { type EncounterRecord, reencryptAndSaveEncounter } from "@/lib/db";
+import { DEFAULT_PH_ADDRESS } from "@/lib/ph-locations";
 import {
   type EncounterPhiPayload,
   type PatientSex,
@@ -22,7 +24,8 @@ export function EditClaimDialog({
   onClose: () => void;
   onSaved: (updated: EncounterRecord) => void;
 }) {
-  const { vaultPassphrase, openUnlockModal, showToast } = useKonsulta();
+  const { language, vaultPassphrase, openUnlockModal, showToast } =
+    useKonsulta();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const headingId = useId();
 
@@ -402,6 +405,28 @@ export function EditClaimDialog({
                   />
                 </div>
               </div>
+
+              <PhilippineLocationFields
+                idPrefix="edit"
+                compact
+                language={language}
+                value={{
+                  region: phi.region ?? DEFAULT_PH_ADDRESS.region,
+                  city: phi.city ?? DEFAULT_PH_ADDRESS.city,
+                  barangay: phi.barangay || DEFAULT_PH_ADDRESS.barangay,
+                  streetAddress:
+                    phi.streetAddress ?? DEFAULT_PH_ADDRESS.streetAddress,
+                }}
+                onChange={(nextAddr) =>
+                  setPhi({
+                    ...phi,
+                    region: nextAddr.region,
+                    city: nextAddr.city,
+                    barangay: nextAddr.barangay,
+                    streetAddress: nextAddr.streetAddress,
+                  })
+                }
+              />
 
               <fieldset className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
                 <legend className="px-1 text-xs font-medium text-stone-700">

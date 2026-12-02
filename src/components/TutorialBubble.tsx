@@ -15,11 +15,11 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
   "/": [
     {
       titleEn: "Welcome to your Home hub",
-      titleFil: "Maligayang pagdating sa Tahanan",
+      titleFil: "Maligayang pagdating sa KonsultaSync",
       bodyEn:
         "Use the big colored cards in the middle to add a patient, fix flagged records, or view all health records.",
       bodyFil:
-        "Gamitin ang malalaking card sa gitna para magdagdag ng pasyente, mag-ayos ng mali, o tingnan lahat ng rekord.",
+        "Gamitin po ang malalaking card sa gitna upang magtala ng pasyente, mag-ayos ng kulang na detalye, o tingnan ang lahat ng rekord.",
     },
     {
       titleEn: "Offline-first means zero lost work",
@@ -27,7 +27,7 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Even when the top badge says Offline, every check-up you save is encrypted and kept safely on this device until you sync.",
       bodyFil:
-        "Kahit nakalagay na Offline sa itaas, ligtas na naka-save at naka-lock sa device ang bawat check-up hanggang maipadala.",
+        "Kahit naka-Offline sa itaas, ligtas na naka-save at naka-encrypt sa device ang bawat check-up hanggang sa maipadala kapag may internet na.",
     },
     {
       titleEn: "Need larger icons & clearer spacing?",
@@ -35,7 +35,7 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Tap Easy-Read (Aa) at the top or in the banner to turn on dyslexia-friendly Lexend font, wider letter spacing, and larger icons.",
       bodyFil:
-        "Pindutin ang Easy-Read (Aa) para lumaki ang mga icon at lumuwag ang pagitan ng mga letra para mas madaling basahin.",
+        "Pindutin po ang Easy-Read (Aa) upang lumaki ang mga icon at lumuwag ang pagitan ng mga letra para mas madaling basahin.",
     },
   ],
   "/intake": [
@@ -45,7 +45,7 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Fill in patient details including Birthday and Sex first, then vitals (BP, weight, height, sugar), illness/medicines, and save.",
       bodyFil:
-        "Ilagay muna ang pangalan, kaarawan, at kasarian, sunod ang presyon at sukat, sakit at gamot, saka i-save.",
+        "Ilagay po muna ang pangalan, petsa ng kapanganakan, kasarian, at address, sunod ang vital signs, sakit at gamot, saka i-save.",
     },
     {
       titleEn: "One-tap demo fill for quick testing",
@@ -53,7 +53,7 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Tap Quick-fill sample at the top right to see how a complete Konsulta record looks before saving.",
       bodyFil:
-        "Pindutin ang Quick-fill sample sa itaas kung gusto mong makita agad ang halimbawa ng kumpletong rekord.",
+        "Pindutin po ang Maglagay ng halimbawa sa itaas kung nais ninyong makita agad ang kompletong rekord.",
     },
   ],
   "/sync": [
@@ -71,7 +71,7 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Click Auto-rectify & re-encrypt on flagged records to automatically fix PhilHealth PIN digits, missing BP, and split ICD-10 codes.",
       bodyFil:
-        "Pindutin ang Auto-rectify para awtomatikong ayusin ang numero ng PhilHealth, kulang na BP, at code ng sakit.",
+        "Pindutin po ang Auto-rectify upang awtomatikong maitama ang PhilHealth PIN, kulang na BP, at code ng sakit.",
     },
   ],
   "/claims": [
@@ -81,37 +81,47 @@ const TOUR_STEPS_BY_ROUTE: Record<string, readonly TourStep[]> = {
       bodyEn:
         "Filter records by status, barangay, or tranche, then select any row or card to inspect its encrypted PECWS 3.0 XML payload.",
       bodyFil:
-        "Salain ayon sa barangay o estado, at pindutin ang rekord para makita ang kumpletong detalye at naka-lock na XML.",
+        "Salain po ang mga rekord ayon sa barangay o estado, at pindutin ang bawat rekord upang makita ang kompletong detalye at naka-encrypt na XML.",
     },
   ],
   "/audit": [
     {
       titleEn: "Zero-knowledge privacy ledger",
-      titleFil: "Tala ng kaligtasan ng impormasyon",
+      titleFil: "Tala ng seguridad at privacy",
       bodyEn:
         "Verify that patient names are encrypted with AES-256-GCM before leaving this device, compliant with RA 10173.",
       bodyFil:
-        "Dito makikita na naka-encrypt muna ang bawat pangalan bago umalis sa device ayon sa batas sa privacy.",
+        "Dito po makikita na naka-encrypt muna ang bawat pangalan bago umalis sa device ayon sa Data Privacy Act (RA 10173).",
     },
   ],
   "/portal": [
     {
       titleEn: "Your free ₱1,700 Konsulta benefit",
-      titleFil: "Iyong libreng ₱1,700 benepisyo",
+      titleFil: "Inyong libreng ₱1,700 benepisyo",
       bodyEn:
         "Check if your annual check-up is recorded, review your blood pressure and blood sugar, and see your free lab tests and medicines.",
       bodyFil:
-        "Tingnan dito kung nakatala na ang iyong taunang check-up, resulta ng presyon at asukal, mga lab test, at libreng gamot.",
+        "Tingnan po rito kung nakatala na ang inyong taunang check-up, resulta ng presyon at asukal, mga laboratoryo, at libreng gamot.",
     },
   ],
   "/login": [
     {
       titleEn: "Tap your role to begin",
-      titleFil: "Pindutin ang iyong papel para magsimula",
+      titleFil: "Piliin po ang inyong tungkulin",
       bodyEn:
         "Patients can view check-ups, Barangay Workers can record visits offline, and RHU staff can fix and send PhilHealth claims.",
       bodyFil:
-        "Pindutin kung ikaw ay Pasyente, Barangay Worker, o Kawani ng RHU. Maaari ring buksan ang Easy-Read (Aa) sa itaas.",
+        "Piliin po kung kayo ay Pasyente, Barangay Health Worker, o Kawani ng RHU. Maaari ring buksan ang Easy-Read (Aa) sa itaas.",
+    },
+  ],
+  "/signup": [
+    {
+      titleEn: "Choose your role first",
+      titleFil: "Piliin po muna ang inyong tungkulin",
+      bodyEn:
+        "Tap Patient, Barangay Health Worker, RHU Encoder, or MHO Admin, then allow Location Services on Step 2 to pinpoint your exact address automatically.",
+      bodyFil:
+        "Piliin po kung kayo ay Pasyente, Barangay Health Worker, RHU Encoder, o Pinuno ng RHU, at payagan ang Location Services sa Hakbang 2 upang awtomatikong mapunan ang inyong address.",
     },
   ],
 };
@@ -298,7 +308,7 @@ export function TutorialBubble({ route }: { route: string }) {
               onClick={handleClose}
               className="inline-flex min-h-9 items-center rounded-xl bg-teal-700 px-3.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
             >
-              {fil ? "Nakuha ko" : "Got it"}
+              {fil ? "Ayos po, salamat" : "Got it"}
             </button>
           )}
         </div>

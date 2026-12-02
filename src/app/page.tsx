@@ -118,7 +118,7 @@ export default function HomePage() {
       title: t("Add a new patient", "Magtala ng bagong pasyente"),
       desc: t(
         "Record a patient's birthday, vitals, and medicines offline.",
-        "Isulat ang kaarawan, presyon, at gamot kahit walang internet."
+        "Itala ang petsa ng kapanganakan, presyon, at gamot kahit walang internet."
       ),
       cta: t("Start intake", "Simulan"),
       icon: ClipboardPlus,
@@ -132,14 +132,14 @@ export default function HomePage() {
       title: t("Fix mistakes & send", "Ayusin at ipadala"),
       desc: t(
         "Check errors in one tap and send records to PhilHealth.",
-        "Ayusin ang mga mali at ipadala ang lahat sa PhilHealth."
+        "Suriin at itama ang mga detalye sa isang pindot bago ipadala sa PhilHealth."
       ),
       cta: t("Open queue", "Tingnan"),
       icon: RefreshCw,
       tone: "bg-amber-500",
       badge:
         needsAttention > 0
-          ? t(`${needsAttention} to do`, `${needsAttention} gagawin`)
+          ? t(`${needsAttention} to do`, `${needsAttention} aasikasuhin`)
           : undefined,
     });
   }
@@ -150,7 +150,7 @@ export default function HomePage() {
       title: t("All records", "Lahat ng rekord"),
       desc: t(
         "Search every patient visit and view eClaims 3.0 XML.",
-        "Hanapin ang bawat pasyente at tingnan ang detalye."
+        "Hanapin ang bawat pasyente at tingnan ang kumpletong detalye."
       ),
       cta: t("Browse list", "Buksan"),
       icon: FileText,
@@ -164,7 +164,7 @@ export default function HomePage() {
       title: t("Safety log", "Tala ng seguridad"),
       desc: t(
         "Confirm RA 10173 encryption and inspect audit events.",
-        "Tingnan na ligtas at naka-lock ang impormasyon ng pasyente."
+        "Tiyaking naka-encrypt at protektado ang impormasyon ng bawat pasyente."
       ),
       cta: t("View log", "Suriin"),
       icon: ShieldCheck,
@@ -197,7 +197,7 @@ export default function HomePage() {
       </div>
       <div className="rounded-xl bg-stone-50 p-3.5">
         <dt className="text-xs text-stone-500">
-          {t("KonsultaSync fee earned", "Kinita ng KonsultaSync")}
+          {t("KonsultaSync fee earned", "Nakolektang fee ng KonsultaSync")}
         </dt>
         <dd className="tabular-nums mt-1 text-lg font-semibold text-stone-950">
           ₱{(stats.sentCount * KONSULTASYNC_FEE_PHP).toLocaleString("en-PH")}
@@ -208,7 +208,7 @@ export default function HomePage() {
       </div>
       <div className="rounded-xl bg-stone-50 p-3.5">
         <dt className="text-xs text-stone-500">
-          {t("Mistakes caught early", "Mga mali na nahuli")}
+          {t("Mistakes caught early", "Mga maling naagapan")}
         </dt>
         <dd className="tabular-nums mt-1 text-lg font-semibold text-stone-950">
           {stats.preventedCount}
@@ -224,18 +224,18 @@ export default function HomePage() {
         <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
           <div className="space-y-2.5 lg:col-span-7">
             <p className="text-sm font-medium text-teal-100 sm:text-base">
-              {t("Hello", "Magandang araw")}, {firstName}! ·{" "}
+              {t("Hello", "Magandang araw po")}, {firstName}! ·{" "}
               {RHU_MEYCAUAYAN_CONFIG.facilityName}
             </p>
             <h1 className="hero-title font-semibold tracking-tight">
               {needsAttention > 0
                 ? t(
                     `You have ${needsAttention} record${needsAttention === 1 ? "" : "s"} needing attention`,
-                    `May ${needsAttention} rekord na kailangang asikasuhin`
+                    `May ${needsAttention} rekord po na kailangang asikasuhin`
                   )
                 : t(
                     "All patient records are up to date!",
-                    "Tapos at maayos na ang lahat ng rekord!"
+                    "Maayos at updated na po ang lahat ng rekord!"
                   )}
             </h1>
             <p className="text-sm text-teal-50/95 sm:text-base">
@@ -250,7 +250,7 @@ export default function HomePage() {
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 hover:bg-white/25 sm:text-sm"
               >
                 <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t("How to use this page", "Paano gamitin ito")}</span>
+                <span>{t("How to use this page", "Gabay sa paggamit")}</span>
               </button>
 
               <button
@@ -293,19 +293,19 @@ export default function HomePage() {
                 <p className="tabular-nums text-lg font-semibold text-white">
                   {stats.sentCount}
                 </p>
-                <p className="text-xs text-teal-100">{t("Sent", "Padala")}</p>
+                <p className="text-xs text-teal-100">{t("Sent", "Naipadala")}</p>
               </div>
               <div className="rounded-xl bg-white/10 px-2 py-2">
                 <p className="tabular-nums text-lg font-semibold text-white">
                   {stats.waitingCount}
                 </p>
-                <p className="text-xs text-teal-100">{t("Queued", "Pila")}</p>
+                <p className="text-xs text-teal-100">{t("Queued", "Naka-pila")}</p>
               </div>
               <div className="rounded-xl bg-white/10 px-2 py-2">
                 <p className="tabular-nums text-lg font-semibold text-white">
                   {stats.brokenCount}
                 </p>
-                <p className="text-xs text-teal-100">{t("To Fix", "Ayusin")}</p>
+                <p className="text-xs text-teal-100">{t("To Fix", "Aayusin")}</p>
               </div>
             </div>
 
@@ -330,7 +330,7 @@ export default function HomePage() {
             <span>
               {t(
                 "Patient names are hidden to keep them private.",
-                "Nakatago ang mga pangalan ng pasyente para sa privacy."
+                "Nakatago po muna ang pangalan ng mga pasyente upang mapanatili ang kanilang privacy."
               )}
             </span>
           </p>
@@ -345,15 +345,15 @@ export default function HomePage() {
       )}
 
       {/* Large Centered Middle Action Cards */}
-      <section aria-label={t("What do you want to do?", "Ano ang gagawin mo?")}>
+      <section aria-label={t("What do you want to do?", "Ano po ang nais ninyong gawin?")}>
         <div className="mb-4 text-center sm:mb-5">
           <h2 className="text-xl font-semibold text-stone-950 sm:text-2xl">
-            {t("What do you want to do?", "Ano ang gagawin mo?")}
+            {t("What do you want to do?", "Ano po ang nais ninyong gawin?")}
           </h2>
           <p className="mt-1 text-sm text-stone-600">
             {t(
               "Choose one big card below to get started.",
-              "Pumili ng isang malaking card sa ibaba para magsimula."
+              "Piliin po ang isang malaking card sa ibaba upang magsimula."
             )}
           </p>
         </div>
@@ -503,7 +503,7 @@ export default function HomePage() {
                   {showMoney && (
                     <p className="tabular-nums text-xs font-medium text-rose-800 sm:text-sm">
                       ₱{stats.brokenPhp.toLocaleString("en-PH")}{" "}
-                      {t("at risk", "nanganganib")}
+                      {t("at risk", "maaaring mawala")}
                     </p>
                   )}
                 </div>
@@ -532,12 +532,12 @@ export default function HomePage() {
                   01 · {t("RECORD", "ITALA")}
                 </span>
                 <p className="mt-1 text-sm font-semibold text-stone-900">
-                  {t("Log patient check-up", "Isulat ang check-up")}
+                  {t("Log patient check-up", "Itala ang check-up")}
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">
                   {t(
                     "Save personal info, vitals, and medicines offline.",
-                    "Ilagay ang detalye at gamot kahit walang internet."
+                    "Ilagay po ang mga detalye at gamot kahit walang internet."
                   )}
                 </p>
               </li>
@@ -546,12 +546,12 @@ export default function HomePage() {
                   02 · {t("CHECK", "SURIIN")}
                 </span>
                 <p className="mt-1 text-sm font-semibold text-stone-900">
-                  {t("Fix any flagged errors", "Ayusin ang may mali")}
+                  {t("Fix any flagged errors", "Ayusin ang may kulang")}
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">
                   {t(
                     "One-tap Auto-rectify fixes PIN and BP errors automatically.",
-                    "Isang pindot para maitama ang maling numero o kulang na sukat."
+                    "Isang pindot upang maitama ang numero ng PhilHealth at kulang na sukat."
                   )}
                 </p>
               </li>
@@ -560,12 +560,12 @@ export default function HomePage() {
                   03 · {t("SEND", "IPADALA")}
                 </span>
                 <p className="mt-1 text-sm font-semibold text-stone-900">
-                  {t("Transmit when online", "Ipadala pag may net")}
+                  {t("Transmit when online", "Ipadala kapag online")}
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">
                   {t(
                     "Unlock ₱1,700 yearly PhilHealth care per resident.",
-                    "Makukuha ang ₱1,700 benepisyo ng bawat mamamayan."
+                    "Upang makuha ang ₱1,700 taunang benepisyo bawat mamamayan."
                   )}
                 </p>
               </li>
@@ -579,7 +579,7 @@ export default function HomePage() {
                 className="hidden rounded-2xl border border-stone-200 bg-white p-5 lg:block"
               >
                 <h2 className="mb-3.5 text-base font-semibold text-stone-950">
-                  {t("RHU Meycauayan capitation pool", "Badyet at kita ng RHU")}
+                  {t("RHU Meycauayan capitation pool", "Badyet at pondo ng RHU")}
                 </h2>
                 {renderManagerNumbersGrid()}
               </section>
@@ -588,7 +588,7 @@ export default function HomePage() {
                 <summary className="cursor-pointer text-base font-semibold text-stone-950">
                   {t(
                     "More numbers for managers",
-                    "Karagdagang numero para sa mga namamahala"
+                    "Karagdagang detalye para sa pamunuan"
                   )}
                 </summary>
                 <div className="mt-4">{renderManagerNumbersGrid()}</div>

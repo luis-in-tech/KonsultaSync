@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "KonsultaSync — Offline-First PhilHealth Konsulta & eClaims 3.0",
+    name: "KonsultaSync, Offline-First PhilHealth Konsulta & eClaims 3.0",
     short_name: "KonsultaSync",
     description:
       "RA 10173 zero-knowledge offline-first PhilHealth Konsulta / YAKAP capitation claim engine for Philippine RHUs, BHS, and Citizens.",
